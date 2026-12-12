@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 144" role="img" aria-labelledby="title">
+<title id="title">GeoSnap symbol</title>
+
+<g transform="translate(0 0)">
+  <g fill="none" stroke="#183B56" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 8 C34 8 12 30 12 58 C12 78 27 98 43 113"/>
+    <path d="M85 113 C101 98 116 78 116 58 C116 30 94 8 64 8"/>
+  </g>
+  <g fill="#19D3C5">
+    <path d="M64 20 L81 30 L81 48 L64 58 L47 48 L47 30 Z"/>
+    <path d="M91 34 L105 51 L96 69 L77 69 L67 52 L77 34 Z" fill="#45C6F2"/>
+    <path d="M96 77 L87 96 L68 107 L68 85 L78 68 L96 68 Z"/>
+    <path d="M64 72 L81 82 L81 101 L64 124 L47 101 L47 82 Z" fill="#183B56"/>
+    <path d="M32 77 L41 96 L60 107 L60 85 L50 68 L32 68 Z"/>
+    <path d="M37 34 L51 34 L61 52 L51 69 L32 69 L23 51 Z" fill="#45C6F2"/>
+  </g>
+  <path d="M64 43 L82 54 L82 75 L64 86 L46 75 L46 54 Z" fill="#101B2D"/>
+  <path d="M64 51 L75 58 L75 71 L64 78 L53 71 L53 58 Z" fill="#FFFFFF"/>
+  <circle cx="64" cy="64.5" r="5.2" fill="#19D3C5"/>
+  <g stroke="#19D3C5" stroke-width="3.5" stroke-linecap="round">
+    <path d="M64 1 V10"/>
+    <path d="M64 124 V136"/>
+    <path d="M3 64 H12"/>
+    <path d="M116 64 H125"/>
+  </g>
+</g>
+
+</svg>

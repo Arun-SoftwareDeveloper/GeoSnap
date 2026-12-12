@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Menu, X, MapPin } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
   { href: '/features', label: 'Features' },
@@ -21,9 +21,13 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-canvas/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5 text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/15 text-brand ring-1 ring-brand/30">
-            <MapPin className="h-5 w-5" />
-          </span>
+          <img
+            src="/brand/geosnap-symbol.svg"
+            alt="GeoSnap logo"
+            width={36}
+            height={36}
+            className="h-9 w-9"
+          />
           <div>
             <span className="text-lg font-bold tracking-tight">GeoSnap</span>
             <span className="ml-2 hidden rounded-full border border-slate-700 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-400 sm:inline-block">

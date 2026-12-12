@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MapPin, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -7,13 +7,15 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-white">
-              <MapPin className="h-5 w-5 text-brand" />
-              <span className="text-lg font-bold">GeoSnap</span>
-            </div>
+            <img
+              src="/brand/geosnap-primary.svg"
+              alt="GeoSnap — Capture the moment. Prove the place."
+              width={200}
+              height={54}
+              className="h-11 w-auto"
+            />
             <p className="text-sm text-slate-400">
-              Capture the moment. Prove the place. Privacy-first GPS photography and field
-              documentation.
+              Privacy-first GPS photography and field documentation.
             </p>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
               <ShieldCheck className="h-3.5 w-3.5" />

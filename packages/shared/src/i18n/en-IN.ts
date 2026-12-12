@@ -63,6 +63,7 @@ export const EN_IN_TRANSLATIONS = {
   'tour.slide7.body': 'Everything works offline and stays on your device by default. Permissions are requested only when you use a feature.',
 
   // Navigation
+  'nav.home': 'Home',
   'nav.camera': 'Camera',
   'nav.templates': 'Templates',
   'nav.gallery': 'Gallery',

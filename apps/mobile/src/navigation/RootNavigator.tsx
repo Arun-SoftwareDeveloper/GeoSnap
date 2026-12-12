@@ -7,6 +7,7 @@ import { LanguageSelectionScreen } from '../features/onboarding/LanguageSelectio
 import { AppearanceSelectionScreen } from '../features/onboarding/AppearanceSelectionScreen';
 import { WelcomeScreen } from '../features/onboarding/WelcomeScreen';
 import { GuidedTourScreen } from '../features/onboarding/GuidedTourScreen';
+import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { CameraScreen } from '../features/camera/CameraScreen';
 import { WatermarkDesignerScreen } from '../features/watermark/WatermarkDesignerScreen';
 import { GalleryScreen } from '../features/gallery/GalleryScreen';
@@ -55,6 +56,16 @@ export function RootNavigator() {
           tabBarInactiveTintColor: tokens.textSecondary,
         }}
       >
+        <Tab.Screen name="Home" options={{ title: t('nav.home') }}>
+          {({ navigation }) => (
+            <DashboardScreen
+              onOpenCamera={() => navigation.navigate('Camera')}
+              onOpenGallery={() => navigation.navigate('Gallery')}
+              onOpenTemplates={() => navigation.navigate('Templates')}
+              onOpenSettings={() => navigation.navigate('Settings')}
+            />
+          )}
+        </Tab.Screen>
         <Tab.Screen name="Camera" component={CameraScreen} options={{ title: t('nav.camera') }} />
         <Tab.Screen
           name="Templates"

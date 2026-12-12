@@ -145,3 +145,35 @@ export const GEOSNAP_RADIUS = {
   xl: 24,
   full: 9999,
 } as const;
+
+export const GEOSNAP_TYPOGRAPHY = {
+  display: { fontSize: 32, lineHeight: 38, fontWeight: '800' as const },
+  h1: { fontSize: 24, lineHeight: 30, fontWeight: '800' as const },
+  h2: { fontSize: 20, lineHeight: 26, fontWeight: '700' as const },
+  h3: { fontSize: 16, lineHeight: 22, fontWeight: '700' as const },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' as const },
+  micro: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const },
+} as const;
+
+export const GEOSNAP_ICON_SIZES = {
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 32,
+} as const;
+
+export const GEOSNAP_MOTION = {
+  instant: 80,
+  fast: 150,
+  normal: 240,
+  slow: 360,
+} as const;
+
+export const GEOSNAP_Z_INDEX = {
+  base: 0,
+  overlay: 10,
+  sticky: 20,
+  modal: 30,
+  toast: 40,
+} as const;

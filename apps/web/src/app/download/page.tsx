@@ -116,12 +116,10 @@ export default async function DownloadPage() {
                     </p>
                     <a
                       href="https://github.com/Arun-SoftwareDeveloper/GeoSnap/actions/workflows/android-dev-apk.yml"
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Download Automated Dev Debug APK (GitHub Actions)
+                      Open Dev Debug APK Builds (GitHub Actions)
                     </a>
                   </div>
                 </div>

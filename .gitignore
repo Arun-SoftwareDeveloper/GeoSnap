@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Mobile native builds & secrets
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+apps/mobile/android/app/build/
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+
+# Environment & local state
+.env
+.env.local
+.env.*.local
+*.log
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,24 @@
+{
+  "name": "geosnap-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GeoSnap — Enterprise-grade GPS Camera Platform (Mobile, Web, API, Shared)",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@geosnap/web",
+    "dev:api": "npm run dev --workspace=@geosnap/api",
+    "build:shared": "npm run build --workspace=@geosnap/shared",
+    "build:web": "npm run build --workspace=@geosnap/web",
+    "build:api": "npm run build --workspace=@geosnap/api",
+    "test:shared": "npm test --workspace=@geosnap/shared",
+    "test:api": "npm test --workspace=@geosnap/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

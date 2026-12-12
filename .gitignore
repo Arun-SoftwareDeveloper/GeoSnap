@@ -20,6 +20,8 @@ keystore.properties
 google-services.json
 GoogleService-Info.plist
 apps/mobile/android/app/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/app/.cxx/
 apps/mobile/ios/Pods/
 apps/mobile/ios/build/
 

@@ -14,7 +14,7 @@
     "@geosnap/shared": "*",
     "cors": "^2.8.5",
     "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
+    "express-rate-limit": "^8.7.5",
     "helmet": "^8.0.0",
     "mongoose": "^8.9.3",
     "zod": "^3.24.1"

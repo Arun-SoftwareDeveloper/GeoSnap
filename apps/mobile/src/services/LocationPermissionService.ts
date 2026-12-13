@@ -15,14 +15,14 @@ const defaultAdapter: LocationPermissionAdapter = {
     try {
       const { PermissionsAndroid, Platform } = await import('react-native');
       if (Platform.OS === 'android') {
-        const fine = await PermissionsAndroid.check(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-        );
-        if (fine) return 'granted_precise';
-        const coarse = await PermissionsAndroid.check(
-          PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-        );
-        if (coarse) return 'granted_approximate';
+        const finePerm = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
+        const coarsePerm = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
+        if (finePerm && (await PermissionsAndroid.check(finePerm))) {
+          return 'granted_precise';
+        }
+        if (coarsePerm && (await PermissionsAndroid.check(coarsePerm))) {
+          return 'granted_approximate';
+        }
       }
       return 'undetermined';
     } catch {
@@ -33,13 +33,13 @@ const defaultAdapter: LocationPermissionAdapter = {
     try {
       const { PermissionsAndroid, Platform } = await import('react-native');
       if (Platform.OS === 'android') {
+        const finePerm = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
+        const coarsePerm = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
+        if (!finePerm || !coarsePerm) return 'undetermined';
         // Strictly foreground permissions; never request ACCESS_BACKGROUND_LOCATION
-        const results = await PermissionsAndroid.requestMultiple([
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-          PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-        ]);
-        const fine = results[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
-        const coarse = results[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION];
+        const results = await PermissionsAndroid.requestMultiple([finePerm, coarsePerm]);
+        const fine = results[finePerm];
+        const coarse = results[coarsePerm];
         if (fine === PermissionsAndroid.RESULTS.GRANTED) return 'granted_precise';
         if (coarse === PermissionsAndroid.RESULTS.GRANTED) return 'granted_approximate';
         if (

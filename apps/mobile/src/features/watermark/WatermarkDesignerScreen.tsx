@@ -13,6 +13,8 @@ import {
   BUILTIN_WATERMARK_TEMPLATES,
   GEOSNAP_RADIUS,
   GEOSNAP_SPACING,
+  formatCaptureTimestamp,
+  formatDecimalDegrees,
   type WatermarkTemplateId,
 } from '@geosnap/shared';
 import { useGeoSnapStore } from '../../store/useGeoSnapStore';
@@ -24,6 +26,8 @@ export function WatermarkDesignerScreen() {
 
   const activeId = useGeoSnapStore((s) => s.activeTemplateId);
   const config = useGeoSnapStore((s) => s.watermarkConfigs[s.activeTemplateId]);
+  const currentFix = useGeoSnapStore((s) => s.currentFix);
+  const currentStructuredAddress = useGeoSnapStore((s) => s.currentStructuredAddress);
   const setActiveTemplate = useGeoSnapStore((s) => s.setActiveTemplate);
   const updateActiveWatermark = useGeoSnapStore((s) => s.updateActiveWatermark);
 
@@ -63,6 +67,63 @@ export function WatermarkDesignerScreen() {
             );
           })}
         </ScrollView>
+
+        {/* Live Stamp Preview Card */}
+        <View
+          style={[
+            styles.previewCard,
+            {
+              backgroundColor: tokens.cameraOverlayBg,
+              borderColor: tokens.brandPrimary,
+              opacity: config.opacity,
+            },
+          ]}
+        >
+          <Text style={[styles.previewBadge, { color: tokens.brandPrimary }]}>
+            LIVE STAMP PREVIEW &bull; {config.name.toUpperCase()}
+          </Text>
+          {config.customText ? (
+            <Text style={[styles.previewTitle, { color: tokens.brandPrimary }]}>
+              {config.customText}
+            </Text>
+          ) : null}
+          {config.companyName ? (
+            <Text style={[styles.previewCompany, { color: tokens.cameraOverlayText }]}>
+              {config.companyName}
+            </Text>
+          ) : null}
+          {config.showAddress ? (
+            <Text style={[styles.previewAddress, { color: tokens.cameraOverlayText }]}>
+              {currentStructuredAddress?.formattedAddress ??
+                'Sample: Your street address will appear here when GPS is active'}
+            </Text>
+          ) : null}
+          {config.showCoordinates ? (
+            <Text style={[styles.previewTech, { color: tokens.cameraOverlayText }]}>
+              {currentFix
+                ? formatDecimalDegrees(currentFix.latitude, currentFix.longitude)
+                : 'GPS coordinates appear here when location is enabled'}
+            </Text>
+          ) : null}
+          <Text style={[styles.previewMeta, { color: tokens.textSecondary }]}>
+            {[
+              config.showAccuracy
+                ? currentFix?.accuracyMeters !== null && currentFix?.accuracyMeters !== undefined
+                  ? `Accuracy ±${Math.round(currentFix.accuracyMeters)}m`
+                  : 'Accuracy ±m'
+                : null,
+              config.showAltitude ? 'Altitude m' : null,
+              config.showCompass ? 'Compass' : null,
+              formatCaptureTimestamp(
+                Date.now(),
+                Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+                'LOCAL_MEDIUM',
+              ),
+            ]
+              .filter(Boolean)
+              .join(' • ')}
+          </Text>
+        </View>
 
         <View style={[styles.section, { backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }]}>
           <Text style={[styles.label, { color: tokens.textSecondary }]}>
@@ -171,6 +232,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipText: { fontSize: 13, fontWeight: '600' },
+  previewCard: {
+    borderWidth: 1.5,
+    borderRadius: GEOSNAP_RADIUS.lg,
+    padding: GEOSNAP_SPACING.lg,
+    gap: 5,
+  },
+  previewBadge: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  previewTitle: { fontSize: 13, fontWeight: '800' },
+  previewCompany: { fontSize: 13, fontWeight: '700' },
+  previewAddress: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  previewTech: { fontSize: 12, fontWeight: '600' },
+  previewMeta: { fontSize: 11, marginTop: 2 },
   section: {
     borderWidth: 1,
     borderRadius: GEOSNAP_RADIUS.lg,
@@ -190,5 +263,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 4,
   },
-  toggleLabel: { fontSize: 15 },
+  toggleLabel: { fontSize: 14, flex: 1, paddingRight: 12 },
 });

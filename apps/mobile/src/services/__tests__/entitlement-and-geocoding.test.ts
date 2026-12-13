@@ -18,7 +18,10 @@ describe('ReverseGeocodingService', () => {
   it('resolves valid structured address when provider succeeds', async () => {
     const online = new ReverseGeocodingService(async () => ({
       formattedAddress: 'MG Road, Bengaluru, Karnataka, India',
+      street: 'MG Road',
+      locality: 'Ashok Nagar',
       city: 'Bengaluru',
+      district: 'Bengaluru Urban',
       state: 'Karnataka',
       country: 'India',
       postalCode: '560001',

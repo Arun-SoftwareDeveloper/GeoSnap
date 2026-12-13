@@ -1,10 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Modal, NativeModules, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  AppState,
+  Modal,
+  NativeModules,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import {
   GEOSNAP_RADIUS,
   GEOSNAP_SPACING,
   buildPhotoFilename,
+  formatCaptureTimestamp,
   formatCardinalDirection,
   formatDecimalDegrees,
 } from '@geosnap/shared';
@@ -21,16 +34,32 @@ import {
 } from '../../services/LocationPermissionService';
 import { settingsNavigationService } from '../../services/SettingsNavigationService';
 import { locationService } from '../../services/LocationService';
-import { formatExifTimestamp } from '../../services/ImageProcessingService';
+import { CapturePreviewModal, type PendingCapture } from './CapturePreviewModal';
+import { AppIcon } from '../../components/AppIcon';
+import {
+  canTriggerCapture,
+  isValidCapturedPhotoPath,
+  type CaptureLifecycleState,
+} from './captureStateMachine';
 
 export function CameraScreen() {
   const cameraRef = useRef<Camera>(null);
+  const isFocused = useIsFocused();
+
   const [lens, setLens] = useState<'back' | 'front'>('back');
   const [flash, setFlash] = useState<'off' | 'on' | 'auto'>('auto');
   const [zoom, setZoom] = useState(1);
   const [exposure, setExposure] = useState(0);
+  const [gridEnabled, setGridEnabled] = useState(false);
+  const [timerSeconds, setTimerSeconds] = useState<0 | 3 | 5 | 10>(0);
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [isForeground, setIsForeground] = useState(true);
-  const [capturing, setCapturing] = useState(false);
+  const [isCameraReady, setIsCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [captureState, setCaptureState] = useState<CaptureLifecycleState>('IDLE');
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const [refreshingGps, setRefreshingGps] = useState(false);
+  const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
 
   const [camPerm, setCamPerm] = useState<CameraPermissionStatus>(() =>
     cameraPermissionService.getStatus(),
@@ -40,6 +69,7 @@ export function CameraScreen() {
   );
   const [showCamRationale, setShowCamRationale] = useState(false);
   const [showLocRationale, setShowLocRationale] = useState(false);
+  const hasPromptedLocRef = useRef(false);
 
   const { tokens } = useTheme();
   const { t } = useTranslation();
@@ -48,13 +78,26 @@ export function CameraScreen() {
 
   const integrity = useGeoSnapStore((s) => s.locationIntegrity);
   const fix = useGeoSnapStore((s) => s.currentFix);
+  const structuredAddress = useGeoSnapStore((s) => s.currentStructuredAddress);
   const activeTemplateId = useGeoSnapStore((s) => s.activeTemplateId);
   const watermark = useGeoSnapStore((s) => s.watermarkConfigs[s.activeTemplateId]);
   const addPhoto = useGeoSnapStore((s) => s.addPhoto);
   const activeProjectId = useGeoSnapStore((s) => s.activeProjectId);
 
   useEffect(() => {
-    const unsubCam = cameraPermissionService.subscribe(setCamPerm);
+    const unsubCam = cameraPermissionService.subscribe((nextCam) => {
+      setCamPerm(nextCam);
+      if (
+        nextCam === 'granted' &&
+        !locationPermissionService.isGranted() &&
+        !hasPromptedLocRef.current &&
+        locationPermissionService.getStatus() === 'undetermined'
+      ) {
+        hasPromptedLocRef.current = true;
+        setShowLocRationale(true);
+      }
+    });
+
     const unsubLoc = locationPermissionService.subscribe((nextLoc) => {
       setLocPerm(nextLoc);
       if (nextLoc === 'granted_precise' || nextLoc === 'granted_approximate') {
@@ -63,15 +106,31 @@ export function CameraScreen() {
         void locationService.stopUpdates();
       }
     });
+
     const unsubFix = locationService.subscribe((snap) => {
-      useGeoSnapStore.getState().updateGpsFix(snap.fix);
+      useGeoSnapStore
+        .getState()
+        .updateGpsFix(
+          snap.fix,
+          snap.address?.formattedAddress ?? null,
+          snap.address?.city ?? null,
+          snap.address,
+        );
     });
 
     void cameraPermissionService.refreshStatus().then((status) => {
       if (status !== 'granted' && cameraPermissionService.shouldShowPrePrompt()) {
         setShowCamRationale(true);
+      } else if (
+        status === 'granted' &&
+        locationPermissionService.getStatus() === 'undetermined' &&
+        !hasPromptedLocRef.current
+      ) {
+        hasPromptedLocRef.current = true;
+        setShowLocRationale(true);
       }
     });
+
     void locationPermissionService.refreshStatus().then((locStatus) => {
       if (locStatus === 'granted_precise' || locStatus === 'granted_approximate') {
         void locationService.startActiveUpdates();
@@ -114,52 +173,141 @@ export function CameraScreen() {
           ? t('gps.stale')
           : t('gps.unavailable');
 
+  const handleRefreshGps = async () => {
+    if (!locationPermissionService.isGranted()) {
+      if (locPerm === 'permanently_denied') {
+        void settingsNavigationService.openAppSettings();
+      } else {
+        setShowLocRationale(true);
+      }
+      return;
+    }
+    setRefreshingGps(true);
+    try {
+      const snap = await locationService.refreshCurrentLocation();
+      useGeoSnapStore
+        .getState()
+        .updateGpsFix(
+          snap.fix,
+          snap.address?.formattedAddress ?? null,
+          snap.address?.city ?? null,
+          snap.address,
+        );
+    } finally {
+      setRefreshingGps(false);
+    }
+  };
+
   const handleCapture = async () => {
-    if (!cameraRef.current || capturing || camPerm !== 'granted') return;
-    setCapturing(true);
+    if (camPerm !== 'granted') {
+      setShowCamRationale(true);
+      return;
+    }
+    if (!cameraRef.current || !isCameraReady) {
+      Alert.alert('Camera Initializing', 'Please wait a moment for the camera to finish initializing.');
+      return;
+    }
+    if (!canTriggerCapture(captureState, isCameraReady, camPerm === 'granted')) {
+      return;
+    }
+
+    if (timerSeconds > 0 && countdown === null) {
+      for (let s = timerSeconds; s > 0; s--) {
+        setCountdown(s);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      setCountdown(null);
+    }
+
+    setCaptureState('CAPTURING');
+    setShutterFlash(true);
+    setTimeout(() => setShutterFlash(false), 120);
+
     try {
       const captureAtMs = Date.now();
       const captureSnap = locationService.getCaptureTimeSnapshot(captureAtMs);
-      const photo = await cameraRef.current.takePhoto({
-        flash: lens === 'back' ? flash : 'off',
-      });
-      const processedAtMs = Date.now();
-      const id = `gs_${captureAtMs}`;
 
-      if (captureSnap.fix && NativeModules.GeoSnapExif?.writeGpsMetadata) {
-        await NativeModules.GeoSnapExif.writeGpsMetadata(
-          photo.path,
-          captureSnap.fix.latitude,
-          captureSnap.fix.longitude,
-          captureSnap.fix.altitudeMeters,
-          captureSnap.fix.compassBearing,
-          formatExifTimestamp(captureAtMs),
-        );
+      const photo = await cameraRef.current.takePhoto({
+        flash: device?.hasFlash && lens === 'back' ? flash : 'off',
+      });
+
+      setCaptureState('PROCESSING');
+
+      if (!isValidCapturedPhotoPath(photo?.path)) {
+        throw new Error('Camera returned an invalid or empty photo path.');
       }
 
-      const savedAtMs = Date.now();
-      addPhoto({
+      const id = `gs_${captureAtMs}`;
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      let finalPath = photo.path;
+      let finalWidth = photo.width;
+      let finalHeight = photo.height;
+
+      const mediaNative = NativeModules.GeoSnapMedia as
+        | {
+            compositeWatermark?: (
+              sourcePath: string,
+              outputFilename: string,
+              headerText: string,
+              addressText: string,
+              coordsText: string,
+              metaText: string,
+              isDarkOverlay: boolean,
+              opacity: number,
+            ) => Promise<{ path: string; width: number; height: number }>;
+          }
+        | undefined;
+
+      if (mediaNative?.compositeWatermark) {
+        const outFilename = buildPhotoFilename(captureAtMs, id, 'wm');
+        const headerText = watermark.customText || 'GEOSNAP GPS';
+        const addressText =
+          captureSnap.address?.formattedAddress ?? 'Address unavailable (offline)';
+        const coordsText = captureSnap.fix
+          ? formatDecimalDegrees(captureSnap.fix.latitude, captureSnap.fix.longitude)
+          : t('camera.coordsUnavailable');
+        const accPart = captureSnap.integrity.accuracyDisplay ?? 'N/A';
+        const altPart =
+          captureSnap.fix?.altitudeMeters !== null &&
+          captureSnap.fix?.altitudeMeters !== undefined
+            ? `ALT ${captureSnap.fix.altitudeMeters.toFixed(0)}m`
+            : 'ALT N/A';
+        const metaText = `ACC ${accPart} • ${altPart} • ${formatCaptureTimestamp(captureAtMs, timeZone, 'LOCAL_MEDIUM')}`;
+
+        const composited = await mediaNative.compositeWatermark(
+          photo.path,
+          outFilename,
+          headerText,
+          addressText,
+          coordsText,
+          metaText,
+          tokens.scheme === 'dark',
+          watermark.opacity,
+        );
+        finalPath = composited.path;
+        finalWidth = composited.width;
+        finalHeight = composited.height;
+      }
+
+      setCaptureState('PREVIEW');
+      setPendingCapture({
         id,
-        watermarkedUri: photo.path,
-        originalUri: useGeoSnapStore.getState().preserveOriginal ? photo.path : null,
-        width: photo.width,
-        height: photo.height,
+        path: finalPath,
+        width: finalWidth,
+        height: finalHeight,
         fix: captureSnap.fix,
-        locationStatus: captureSnap.integrity.status,
-        addressFormatted: null,
-        city: null,
-        projectId: activeProjectId,
-        templateId: activeTemplateId,
+        integrity: captureSnap.integrity,
+        address: captureSnap.address,
         capturedAtMs: captureAtMs,
-        locationFixTimestampMs: captureSnap.fix?.timestampMs ?? null,
-        processedTimestampMs: processedAtMs,
-        savedTimestampMs: savedAtMs,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        deletedAtMs: null,
+        timeZone,
+        templateId: activeTemplateId,
       });
-      void buildPhotoFilename(captureAtMs, id);
-    } finally {
-      setCapturing(false);
+    } catch (err) {
+      setCaptureState('IDLE');
+      Alert.alert(
+        'Capture Failed',
+        err instanceof Error ? err.message : 'Unable to capture photograph. Please try again.',
+      );
     }
   };
 
@@ -170,36 +318,53 @@ export function CameraScreen() {
 
   const requestLocationFromRationale = async () => {
     setShowLocRationale(false);
-    await locationPermissionService.requestForegroundPermission();
+    const status = await locationPermissionService.requestForegroundPermission();
+    if (status === 'granted_precise' || status === 'granted_approximate') {
+      await locationService.startActiveUpdates();
+    }
   };
+
+  const cameraActive = isFocused && isForeground && !pendingCapture && camPerm === 'granted';
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: tokens.bgCanvas }]}>
       <View style={[styles.layout, isTablet && isLandscape && styles.tabletLandscapeLayout]}>
         <View style={styles.viewfinderContainer}>
-          {camPerm === 'granted' && device && isForeground ? (
+          {camPerm === 'granted' && device ? (
             <Camera
               ref={cameraRef}
               style={StyleSheet.absoluteFill}
               device={device}
-              isActive={isForeground}
+              isActive={cameraActive}
               photo={true}
               zoom={zoom}
               exposure={exposure}
+              onInitialized={() => {
+                setIsCameraReady(true);
+                setCameraError(null);
+              }}
+              onError={(e) => {
+                setIsCameraReady(false);
+                setCameraError(e.message || 'Camera hardware error');
+              }}
             />
           ) : (
             <View style={[styles.cameraFallback, { backgroundColor: tokens.bgCanvas }]}>
               <Text style={[styles.fallbackTitle, { color: tokens.textPrimary }]}>
-                {camPerm === 'permanently_denied'
-                  ? t('permission.camera.title')
-                  : camPerm === 'denied'
-                    ? t('permission.camera.deniedTitle')
-                    : t('camera.inactive')}
+                {cameraError
+                  ? 'Camera Unavailable'
+                  : camPerm === 'permanently_denied'
+                    ? t('permission.camera.title')
+                    : camPerm === 'denied'
+                      ? t('permission.camera.deniedTitle')
+                      : t('camera.inactive')}
               </Text>
               <Text style={[styles.fallbackBody, { color: tokens.textSecondary }]}>
-                {camPerm === 'permanently_denied'
-                  ? t('permission.camera.permanentBody')
-                  : t('permission.camera.deniedBody')}
+                {cameraError
+                  ? cameraError
+                  : camPerm === 'permanently_denied'
+                    ? t('permission.camera.permanentBody')
+                    : t('permission.camera.deniedBody')}
               </Text>
               {camPerm !== 'granted' && (
                 <TouchableOpacity
@@ -219,6 +384,36 @@ export function CameraScreen() {
                   </Text>
                 </TouchableOpacity>
               )}
+            </View>
+          )}
+
+          {/* 3x3 Rule-of-Thirds Grid Overlay */}
+          {gridEnabled ? (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <View style={[styles.gridLineV, { left: '33.33%' }]} />
+              <View style={[styles.gridLineV, { left: '66.66%' }]} />
+              <View style={[styles.gridLineH, { top: '33.33%' }]} />
+              <View style={[styles.gridLineH, { top: '66.66%' }]} />
+            </View>
+          ) : null}
+
+          {/* Countdown overlay */}
+          {countdown !== null ? (
+            <View style={styles.countdownOverlay} pointerEvents="none">
+              <Text style={styles.countdownText}>{countdown}</Text>
+            </View>
+          ) : null}
+
+          {/* Shutter flash feedback */}
+          {shutterFlash ? <View style={styles.shutterFlashOverlay} pointerEvents="none" /> : null}
+
+          {/* Processing indicator */}
+          {(captureState === 'CAPTURING' || captureState === 'PROCESSING') && (
+            <View style={[styles.processingBadge, { backgroundColor: tokens.cameraOverlayBg }]}>
+              <ActivityIndicator size="small" color={tokens.brandPrimary} />
+              <Text style={{ color: tokens.cameraOverlayText, fontSize: 12, fontWeight: '700' }}>
+                {t('camera.capturing')}
+              </Text>
             </View>
           )}
 
@@ -244,10 +439,45 @@ export function CameraScreen() {
               </Text>
             </TouchableOpacity>
 
-            <View style={[styles.compassPill, { backgroundColor: tokens.cameraOverlayBg }]}>
-              <Text style={[styles.monoText, { color: tokens.cameraOverlayText }]}>
-                {formatCardinalDirection(fix?.compassBearing ?? null)}
-              </Text>
+            <View style={styles.topRightRow}>
+              <TouchableOpacity
+                onPress={() => setGridEnabled((g) => !g)}
+                accessibilityRole="button"
+                accessibilityLabel="Toggle camera grid"
+                style={[styles.compassPill, { backgroundColor: gridEnabled ? tokens.brandPrimary : tokens.cameraOverlayBg }]}
+              >
+                <Text style={[styles.monoText, { color: gridEnabled ? '#101B2D' : tokens.cameraOverlayText }]}>
+                  Grid
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() =>
+                  setTimerSeconds((s) => (s === 0 ? 3 : s === 3 ? 5 : s === 5 ? 10 : 0))
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Cycle capture timer"
+                style={[styles.compassPill, { backgroundColor: timerSeconds > 0 ? tokens.brandPrimary : tokens.cameraOverlayBg }]}
+              >
+                <Text style={[styles.monoText, { color: timerSeconds > 0 ? '#101B2D' : tokens.cameraOverlayText }]}>
+                  {timerSeconds > 0 ? `${timerSeconds}s` : '0s'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => void handleRefreshGps()}
+                accessibilityRole="button"
+                accessibilityLabel="Refresh GPS location"
+                style={[styles.compassPill, { backgroundColor: tokens.cameraOverlayBg, flexDirection: 'row', alignItems: 'center', gap: 5 }]}
+              >
+                <AppIcon name="refresh" color={tokens.brandPrimary} size={14} />
+                <Text style={[styles.monoText, { color: tokens.brandPrimary }]}>
+                  {refreshingGps ? 'GPS...' : 'GPS'}
+                </Text>
+              </TouchableOpacity>
+              <View style={[styles.compassPill, { backgroundColor: tokens.cameraOverlayBg }]}>
+                <Text style={[styles.monoText, { color: tokens.cameraOverlayText }]}>
+                  {formatCardinalDirection(fix?.compassBearing ?? null)}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -263,8 +493,24 @@ export function CameraScreen() {
                 {watermark.customText}
               </Text>
             ) : null}
+            <Text style={[styles.wmAddress, { color: tokens.cameraOverlayText }]} numberOfLines={2}>
+              {structuredAddress?.formattedAddress ??
+                (fix ? 'Resolving address...' : 'Address unavailable — tap GPS pill to enable')}
+            </Text>
             <Text style={[styles.wmCoords, { color: tokens.cameraOverlayText }]}>
-              {fix ? formatDecimalDegrees(fix.latitude, fix.longitude) : t('camera.coordsUnavailable')}
+              {fix
+                ? formatDecimalDegrees(fix.latitude, fix.longitude)
+                : t('camera.coordsUnavailable')}
+              {fix?.altitudeMeters !== null && fix?.altitudeMeters !== undefined
+                ? ` • ALT ${fix.altitudeMeters.toFixed(0)}m`
+                : ''}
+            </Text>
+            <Text style={[styles.wmTime, { color: tokens.textSecondary }]}>
+              {formatCaptureTimestamp(
+                Date.now(),
+                Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+                'LOCAL_MEDIUM',
+              )}
             </Text>
           </View>
         </View>
@@ -299,9 +545,10 @@ export function CameraScreen() {
             style={[
               styles.shutterBtn,
               { borderColor: tokens.textPrimary },
-              (capturing || camPerm !== 'granted') && styles.shutterBusy,
+              captureState !== 'IDLE' && styles.shutterBusy,
             ]}
-            onPress={handleCapture}
+            onPress={() => void handleCapture()}
+            accessibilityRole="button"
             accessibilityLabel={t('camera.captureLabel')}
           >
             <View style={[styles.shutterInner, { backgroundColor: tokens.textPrimary }]} />
@@ -318,7 +565,10 @@ export function CameraScreen() {
 
           <TouchableOpacity
             style={[styles.controlBtn, { backgroundColor: tokens.bgElevated }]}
-            onPress={() => setLens((l) => (l === 'back' ? 'front' : 'back'))}
+            onPress={() => {
+              setIsCameraReady(false);
+              setLens((l) => (l === 'back' ? 'front' : 'back'));
+            }}
           >
             <Text style={[styles.controlText, { color: tokens.textPrimary }]}>
               {t('camera.flip')}
@@ -327,10 +577,46 @@ export function CameraScreen() {
         </View>
       </View>
 
+      {/* Capture Preview Modal with SAVE / CANCEL / SHARE */}
+      <CapturePreviewModal
+        capture={pendingCapture}
+        onSaved={(savedUri) => {
+          if (!pendingCapture) return;
+          addPhoto({
+            id: pendingCapture.id,
+            watermarkedUri: savedUri,
+            originalUri: useGeoSnapStore.getState().preserveOriginal ? pendingCapture.path : null,
+            width: pendingCapture.width,
+            height: pendingCapture.height,
+            fix: pendingCapture.fix,
+            locationStatus: pendingCapture.integrity.status,
+            addressFormatted: pendingCapture.address?.formattedAddress ?? null,
+            city: pendingCapture.address?.city ?? null,
+            projectId: activeProjectId,
+            templateId: pendingCapture.templateId,
+            capturedAtMs: pendingCapture.capturedAtMs,
+            locationFixTimestampMs: pendingCapture.fix?.timestampMs ?? null,
+            processedTimestampMs: Date.now(),
+            savedTimestampMs: Date.now(),
+            timeZone: pendingCapture.timeZone,
+            deletedAtMs: null,
+          });
+        }}
+        onDiscard={() => {
+          setPendingCapture(null);
+          setCaptureState('IDLE');
+        }}
+      />
+
       {/* Contextual Camera Pre-Permission Rationale */}
       <Modal visible={showCamRationale} transparent animationType="fade">
         <View style={[styles.modalBackdrop, { backgroundColor: tokens.dialogBackdrop }]}>
-          <View style={[styles.modalCard, { backgroundColor: tokens.dialogBg, borderColor: tokens.borderSubtle }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: tokens.dialogBg, borderColor: tokens.borderSubtle },
+            ]}
+          >
             <Text style={[styles.modalTitle, { color: tokens.textPrimary }]}>
               {t('permission.camera.title')}
             </Text>
@@ -366,7 +652,12 @@ export function CameraScreen() {
       {/* Contextual Location Pre-Permission Rationale */}
       <Modal visible={showLocRationale} transparent animationType="fade">
         <View style={[styles.modalBackdrop, { backgroundColor: tokens.dialogBackdrop }]}>
-          <View style={[styles.modalCard, { backgroundColor: tokens.dialogBg, borderColor: tokens.borderSubtle }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: tokens.dialogBg, borderColor: tokens.borderSubtle },
+            ]}
+          >
             <Text style={[styles.modalTitle, { color: tokens.textPrimary }]}>
               {t('permission.location.title')}
             </Text>
@@ -408,6 +699,47 @@ const styles = StyleSheet.create({
   fallbackTitle: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   fallbackBody: { fontSize: 14, textAlign: 'center', maxWidth: 360, lineHeight: 20 },
   fallbackBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: GEOSNAP_RADIUS.md, marginTop: 8 },
+  shutterFlashOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.45)',
+  },
+  gridLineV: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+  },
+  gridLineH: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+  },
+  countdownOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countdownText: {
+    fontSize: 72,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowRadius: 12,
+  },
+  processingBadge: {
+    position: 'absolute',
+    top: '46%',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: GEOSNAP_RADIUS.full,
+  },
   topBar: {
     position: 'absolute',
     top: GEOSNAP_SPACING.md,
@@ -415,7 +747,10 @@ const styles = StyleSheet.create({
     right: GEOSNAP_SPACING.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
   },
+  topRightRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -429,10 +764,10 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 12, fontWeight: '600' },
   compassPill: {
     borderRadius: GEOSNAP_RADIUS.full,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  monoText: { fontSize: 12, fontWeight: '600' },
+  monoText: { fontSize: 12, fontWeight: '700' },
   watermarkOverlay: {
     position: 'absolute',
     bottom: GEOSNAP_SPACING.md,
@@ -440,9 +775,12 @@ const styles = StyleSheet.create({
     right: GEOSNAP_SPACING.md,
     borderRadius: GEOSNAP_RADIUS.md,
     padding: GEOSNAP_SPACING.md,
+    gap: 3,
   },
   wmKicker: { fontSize: 11, fontWeight: '700' },
-  wmCoords: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  wmAddress: { fontSize: 13, fontWeight: '700' },
+  wmCoords: { fontSize: 12, fontWeight: '600' },
+  wmTime: { fontSize: 11 },
   controlsDeck: {
     borderTopWidth: 1,
     paddingVertical: GEOSNAP_SPACING.md,

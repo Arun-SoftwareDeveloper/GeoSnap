@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GEOSNAP_RADIUS, GEOSNAP_SPACING, formatCaptureTimestamp } from '@geosnap/shared';
 import { useTheme, useTranslation } from '../../hooks/useAppPreferences';
@@ -7,6 +7,7 @@ import { useResponsiveLayout } from '../../theme/responsive';
 import { GeoButton } from '../../components/GeoButton';
 import { GeoCard } from '../../components/GeoCard';
 import { GpsStatusPill } from '../../components/GpsStatusPill';
+import { LocationDetailsScreen } from '../location/LocationDetailsScreen';
 
 interface DashboardScreenProps {
   onOpenCamera: () => void;
@@ -25,7 +26,11 @@ export function DashboardScreen({
   const { isRTL, t } = useTranslation();
   const { isTablet } = useResponsiveLayout();
 
+  const [showLocationDetails, setShowLocationDetails] = useState(false);
+
   const integrity = useGeoSnapStore((s) => s.locationIntegrity);
+  const currentFix = useGeoSnapStore((s) => s.currentFix);
+  const currentStructuredAddress = useGeoSnapStore((s) => s.currentStructuredAddress);
   const photos = useGeoSnapStore((s) => s.photos);
   const projects = useGeoSnapStore((s) => s.projects);
 
@@ -40,7 +45,7 @@ export function DashboardScreen({
             <Text style={[styles.brand, { color: tokens.textPrimary }]}>{t('brand.name')}</Text>
             <Text style={[styles.tagline, { color: tokens.textSecondary }]}>{t('brand.tagline')}</Text>
           </View>
-          <GpsStatusPill integrity={integrity} />
+          <GpsStatusPill integrity={integrity} onPress={() => setShowLocationDetails(true)} />
         </View>
 
         {/* Primary Photography Hero */}
@@ -109,6 +114,16 @@ export function DashboardScreen({
           </GeoCard>
         </View>
       </ScrollView>
+      <LocationDetailsScreen
+        visible={showLocationDetails}
+        mode="current"
+        fix={currentFix}
+        integrity={integrity}
+        address={currentStructuredAddress}
+        capturedAtMs={currentFix?.timestampMs ?? Date.now()}
+        timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}
+        onClose={() => setShowLocationDetails(false)}
+      />
     </SafeAreaView>
   );
 }

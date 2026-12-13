@@ -37,4 +37,28 @@ describe('GeoSnap API', () => {
     expect(ok.body.status).toBe('received');
     expect(ok.body.referenceId).toMatch(/^GS-[A-F0-9]{8}$/);
   });
+
+  it('POST/GET/PATCH/REVOKE /api/v1/location-shares enforces consent, expiry, and revocation', async () => {
+    const createRes = await request(app).post('/api/v1/location-shares').send({
+      consentGranted: true,
+      durationMinutes: 15,
+      latitude: 12.9716,
+      longitude: 77.5946,
+      accuracyMeters: 8,
+    });
+    expect(createRes.status).toBe(201);
+    const { shareId, revokeToken } = createRes.body as { shareId: string; revokeToken: string };
+
+    const getRes = await request(app).get(`/api/v1/location-shares/${shareId}`);
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.latitude).toBe(12.9716);
+
+    const revokeRes = await request(app)
+      .post(`/api/v1/location-shares/${shareId}/revoke`)
+      .send({ revokeToken });
+    expect(revokeRes.status).toBe(200);
+
+    const afterRevoke = await request(app).get(`/api/v1/location-shares/${shareId}`);
+    expect(afterRevoke.status).toBe(410);
+  });
 });

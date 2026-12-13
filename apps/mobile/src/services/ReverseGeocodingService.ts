@@ -1,9 +1,12 @@
 export interface ReverseGeocodedAddress {
   formattedAddress: string;
+  street: string | null;
+  locality: string | null;
   city: string | null;
+  district: string | null;
   state: string | null;
-  country: string | null;
   postalCode: string | null;
+  country: string | null;
 }
 
 export type ReverseGeocodingResult =
@@ -15,6 +18,24 @@ export type GeocoderLookupFn = (
   longitude: number,
 ) => Promise<ReverseGeocodedAddress | null>;
 
+const nativeGeocoderLookup: GeocoderLookupFn = async (latitude, longitude) => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const rn = require('react-native') as {
+      NativeModules?: {
+        GeoSnapLocation?: {
+          reverseGeocode?: (lat: number, lon: number) => Promise<ReverseGeocodedAddress | null>;
+        };
+      };
+    };
+    const fn = rn.NativeModules?.GeoSnapLocation?.reverseGeocode;
+    if (!fn) return null;
+    return await fn(latitude, longitude);
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Optional reverse geocoding service.
  * Never fabricates addresses and never replaces actual GPS coordinates.
@@ -22,11 +43,11 @@ export type GeocoderLookupFn = (
 export class ReverseGeocodingService {
   private lookupFn: GeocoderLookupFn | null;
 
-  constructor(lookupFn: GeocoderLookupFn | null = null) {
+  constructor(lookupFn: GeocoderLookupFn | null = nativeGeocoderLookup) {
     this.lookupFn = lookupFn;
   }
 
-  setLookupHandler(lookupFn: GeocoderLookupFn): void {
+  setLookupHandler(lookupFn: GeocoderLookupFn | null): void {
     this.lookupFn = lookupFn;
   }
 
@@ -40,7 +61,7 @@ export class ReverseGeocodingService {
 
     try {
       const address = await this.lookupFn(latitude, longitude);
-      if (!address || !address.formattedAddress.trim()) {
+      if (!address || !address.formattedAddress || !address.formattedAddress.trim()) {
         return {
           status: 'unavailable',
           reason: 'No address found for these coordinates.',

@@ -3,6 +3,7 @@ import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-na
 import { GEOSNAP_RADIUS, GEOSNAP_SPACING, type TranslationKey } from '@geosnap/shared';
 import { useTheme, useTranslation } from '../../hooks/useAppPreferences';
 import { onboardingStateManager } from '../../services/OnboardingStateManager';
+import { TourIllustration } from '../../components/TourIllustration';
 
 const TOUR_SLIDES: { titleKey: TranslationKey; bodyKey: TranslationKey }[] = [
   { titleKey: 'tour.slide1.title', bodyKey: 'tour.slide1.body' },
@@ -53,6 +54,10 @@ export function GuidedTourScreen() {
                 ]}
               />
             ))}
+          </View>
+
+          <View style={styles.illustrationWrap}>
+            <TourIllustration slideIndex={index} />
           </View>
 
           <Text style={[styles.title, { color: tokens.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -118,6 +123,7 @@ const styles = StyleSheet.create({
   },
   dotsRow: { flexDirection: 'row', gap: 6, marginBottom: GEOSNAP_SPACING.sm },
   dot: { height: 8, borderRadius: 4 },
+  illustrationWrap: { alignItems: 'center', marginVertical: GEOSNAP_SPACING.sm },
   title: { fontSize: 24, fontWeight: '800' },
   body: { fontSize: 15, lineHeight: 22 },
   footer: {

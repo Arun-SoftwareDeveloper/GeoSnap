@@ -30,6 +30,8 @@ export function SettingsScreen() {
 
   const preserveOriginal = useGeoSnapStore((s) => s.preserveOriginal);
   const setPreserveOriginal = useGeoSnapStore((s) => s.setPreserveOriginal);
+  const stripLocationOnExport = useGeoSnapStore((s) => s.stripLocationOnExport);
+  const setStripLocationOnExport = useGeoSnapStore((s) => s.setStripLocationOnExport);
   const coordinateFormat = useGeoSnapStore((s) => s.coordinateFormat);
   const setCoordinateFormat = useGeoSnapStore((s) => s.setCoordinateFormat);
 
@@ -103,6 +105,18 @@ export function SettingsScreen() {
               </Text>
             </View>
             <Switch value={preserveOriginal} onValueChange={setPreserveOriginal} />
+          </View>
+
+          <View style={[styles.row, { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 8 }]}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={[styles.title, { color: tokens.textPrimary }]}>
+                {t('settings.stripLocationTitle')}
+              </Text>
+              <Text style={[styles.sub, { color: tokens.textSecondary }]}>
+                {t('settings.stripLocationDesc')}
+              </Text>
+            </View>
+            <Switch value={stripLocationOnExport} onValueChange={setStripLocationOnExport} />
           </View>
         </View>
 

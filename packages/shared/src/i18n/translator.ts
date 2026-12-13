@@ -22,4 +22,11 @@ export function translate(
   return template;
 }
 
+export function getMissingTranslationKeys(language: LanguageCode): TranslationKey[] {
+  if (language === 'en-IN') return [];
+  const dict = INDIAN_TRANSLATIONS[language];
+  const allKeys = Object.keys(EN_IN_TRANSLATIONS) as TranslationKey[];
+  return allKeys.filter((k) => !dict || !dict[k]);
+}
+
 export { isRTLLanguage };

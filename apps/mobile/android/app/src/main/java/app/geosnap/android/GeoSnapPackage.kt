@@ -9,7 +9,8 @@ class GeoSnapPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
         return listOf(
             GeoSnapLocationModule(reactContext),
-            GeoSnapExifModule(reactContext)
+            GeoSnapExifModule(reactContext),
+            GeoSnapMediaModule(reactContext)
         )
     }
 

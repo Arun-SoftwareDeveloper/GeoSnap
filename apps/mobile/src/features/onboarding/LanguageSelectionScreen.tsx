@@ -45,7 +45,7 @@ export function LanguageSelectionScreen({ isSettingsMode = false, onDone }: Prop
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: tokens.bgCanvas }]}>
-      <View style={[styles.header, { writingDirection: isRTL ? 'rtl' : 'ltr' }]}>
+      <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
           {t('language.title')}
         </Text>

@@ -12,6 +12,7 @@ import { CameraScreen } from '../features/camera/CameraScreen';
 import { WatermarkDesignerScreen } from '../features/watermark/WatermarkDesignerScreen';
 import { GalleryScreen } from '../features/gallery/GalleryScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
+import { TabIcon } from '../components/TabIcon';
 
 const Tab = createBottomTabNavigator();
 
@@ -56,7 +57,13 @@ export function RootNavigator() {
           tabBarInactiveTintColor: tokens.textSecondary,
         }}
       >
-        <Tab.Screen name="Home" options={{ title: t('nav.home') }}>
+        <Tab.Screen
+          name="Home"
+          options={{
+            title: t('nav.home'),
+            tabBarIcon: ({ color, size }) => <TabIcon name="home" color={color} size={size} />,
+          }}
+        >
           {({ navigation }) => (
             <DashboardScreen
               onOpenCamera={() => navigation.navigate('Camera')}
@@ -66,17 +73,37 @@ export function RootNavigator() {
             />
           )}
         </Tab.Screen>
-        <Tab.Screen name="Camera" component={CameraScreen} options={{ title: t('nav.camera') }} />
+        <Tab.Screen
+          name="Camera"
+          component={CameraScreen}
+          options={{
+            title: t('nav.camera'),
+            tabBarIcon: ({ color, size }) => <TabIcon name="camera" color={color} size={size} />,
+          }}
+        />
         <Tab.Screen
           name="Templates"
           component={WatermarkDesignerScreen}
-          options={{ title: t('nav.templates') }}
+          options={{
+            title: t('nav.templates'),
+            tabBarIcon: ({ color, size }) => <TabIcon name="templates" color={color} size={size} />,
+          }}
         />
-        <Tab.Screen name="Gallery" component={GalleryScreen} options={{ title: t('nav.gallery') }} />
+        <Tab.Screen
+          name="Gallery"
+          component={GalleryScreen}
+          options={{
+            title: t('nav.gallery'),
+            tabBarIcon: ({ color, size }) => <TabIcon name="gallery" color={color} size={size} />,
+          }}
+        />
         <Tab.Screen
           name="Settings"
           component={SettingsScreen}
-          options={{ title: t('nav.settings') }}
+          options={{
+            title: t('nav.settings'),
+            tabBarIcon: ({ color, size }) => <TabIcon name="settings" color={color} size={size} />,
+          }}
         />
       </Tab.Navigator>
     </NavigationContainer>

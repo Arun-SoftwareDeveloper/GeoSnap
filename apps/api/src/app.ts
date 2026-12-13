@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createReleasesRouter } from './routes/releases';
 import { createContactRouter } from './routes/contact';
+import { createLocationSharesRouter } from './routes/locationShares';
 import { logger } from './utils/logger';
 
 export interface CreateAppOptions {
@@ -44,6 +45,7 @@ export function createApp(options: CreateAppOptions): Express {
 
   app.use('/api/v1/releases', createReleasesRouter());
   app.use('/api/v1/contact', contactLimiter, createContactRouter());
+  app.use('/api/v1/location-shares', createLocationSharesRouter());
 
   app.use((_req, res) => {
     res.status(404).json({

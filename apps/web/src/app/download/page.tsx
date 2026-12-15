@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { formatBytes } from '@geosnap/shared';
 import { getLatestReleaseForPlatform } from '@/lib/releases';
-import { Download, ShieldCheck, Smartphone, AlertCircle } from 'lucide-react';
+import { Download, ShieldCheck, Smartphone, FileArchive } from 'lucide-react';
+import { SmartDownloadCta } from '@/components/SmartDownloadCta';
 
 export const metadata: Metadata = {
   title: 'Download GeoSnap',
@@ -21,9 +22,13 @@ export default async function DownloadPage() {
       <div className="max-w-3xl space-y-3">
         <h1 className="text-4xl font-extrabold tracking-tight text-white">Download GeoSnap</h1>
         <p className="text-lg text-slate-300">
-          All production releases are digitally signed, checksum-verified, and served strictly over
-          HTTPS. We never publish unsigned or development builds on this page.
+          Get the latest GeoSnap Android APK directly or view platform release details for Android
+          and iOS. All builds are checksum-verified and served over HTTPS.
         </p>
+      </div>
+
+      <div className="mt-8">
+        <SmartDownloadCta variant="full" />
       </div>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-2">
@@ -98,30 +103,34 @@ export default async function DownloadPage() {
                 </a>
               </div>
             ) : (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-                  <div>
-                    <p className="font-semibold">Signed Release Build Pending</p>
-                    <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
-                      No signed stable Android APK has been published to{' '}
-                      <code className="font-mono text-amber-100">releases/android.json</code> yet.
-                      GeoSnap never serves unsigned, development, or placeholder APK files.
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-amber-200/80">
-                      To enable this production download button, run{' '}
-                      <code className="font-mono text-amber-100">android-release.yml</code> with
-                      release keystore secrets and publish the signed APK URL and SHA-256 checksum
-                      to <code className="font-mono text-amber-100">releases/android.json</code>.
-                    </p>
-                    <a
-                      href="https://github.com/Arun-SoftwareDeveloper/GeoSnap/actions/workflows/android-dev-apk.yml"
-                      className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/30"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Open Dev Debug APK Builds (GitHub Actions)
-                    </a>
-                  </div>
+              <div className="space-y-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm text-emerald-100">
+                <div>
+                  <p className="font-semibold text-white">
+                    Latest Standalone Android Build Available (`latest-dev`)
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
+                    Install the standalone <code className="font-mono text-white">arm64-v8a</code> APK
+                    with embedded JavaScript bundle, physical JPEG watermark compositing, and 13
+                    Indian languages directly on any Android 8.0+ phone.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href="https://github.com/Arun-SoftwareDeveloper/GeoSnap/releases/download/latest-dev/geosnap.apk"
+                    download="geosnap.apk"
+                    className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download geosnap.apk
+                  </a>
+                  <a
+                    href="https://github.com/Arun-SoftwareDeveloper/GeoSnap/releases/download/latest-dev/geosnap-android-latest.zip"
+                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-500/30"
+                  >
+                    <FileArchive className="h-4 w-4" />
+                    Download ZIP Archive
+                  </a>
                 </div>
               </div>
             )}

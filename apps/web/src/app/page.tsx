@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   Camera,
   ShieldCheck,
@@ -6,10 +5,13 @@ import {
   Layers,
   Lock,
   Smartphone,
-  ArrowRight,
   CheckCircle2,
+  Compass,
+  FileCheck2,
 } from 'lucide-react';
 import { LiveWatermarkPreview } from '@/components/LiveWatermarkPreview';
+import { SmartDownloadCta } from '@/components/SmartDownloadCta';
+import { FadeInUp, HoverLiftCard } from '@/components/HomeAnimations';
 
 const PILLARS = [
   {
@@ -58,36 +60,30 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1 text-xs font-semibold text-brand">
-                <span>Android &amp; iOS GPS Camera Platform</span>
-              </div>
+              <FadeInUp>
+                <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1 text-xs font-semibold text-brand">
+                  <span>Android &amp; iOS GPS Camera Platform &bull; 13 Indian Languages</span>
+                </div>
+              </FadeInUp>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-                Capture the moment.{' '}
-                <span className="text-brand">Prove the place.</span>
-              </h1>
+              <FadeInUp delay={0.06}>
+                <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                  Capture the moment.{' '}
+                  <span className="text-brand">Prove the place.</span>
+                </h1>
+              </FadeInUp>
 
-              <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                GeoSnap is an enterprise-grade, privacy-first GPS camera for field engineers,
-                inspectors, real estate teams, delivery drivers, and travellers. High-resolution
-                photography with honest location telemetry and customisable visual watermarks.
-              </p>
+              <FadeInUp delay={0.12}>
+                <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                  Built for site engineers, property inspectors, delivery teams, and travellers.
+                  GeoSnap locks onto real device GPS, resolves your street address, and burns a
+                  tamper-evident location card + EXIF coordinates straight into every photograph.
+                </p>
+              </FadeInUp>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  href="/download"
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand/20 transition-colors hover:bg-brand-hover"
-                >
-                  Download for Android &amp; iOS
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/features"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-surface px-6 py-3.5 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-500 hover:text-white"
-                >
-                  Explore Features
-                </Link>
-              </div>
+              <FadeInUp delay={0.18}>
+                <SmartDownloadCta variant="hero" />
+              </FadeInUp>
 
               <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
@@ -126,19 +122,71 @@ export default function HomePage() {
           </div>
 
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {PILLARS.map((item) => {
+            {PILLARS.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-slate-800 bg-surface p-6 transition-colors hover:border-slate-700"
-                >
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand/15 text-brand">
-                    <Icon className="h-5 w-5" />
+                <FadeInUp key={item.title} delay={idx * 0.05}>
+                  <HoverLiftCard className="h-full rounded-2xl border border-slate-800 bg-surface p-6 transition-colors hover:border-brand/50">
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand/15 text-brand">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-white">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
+                  </HoverLiftCard>
+                </FadeInUp>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3-Step Field Verification Flow */}
+      <section className="border-t border-slate-800/80 bg-surface/40 py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <FadeInUp>
+            <div className="max-w-2xl space-y-3">
+              <h2 className="text-3xl font-bold tracking-tight text-white">
+                How GeoSnap proves every photo in 3 steps
+              </h2>
+              <p className="text-slate-400">
+                From live shutter press to WhatsApp or project export, location details stay attached to the image itself.
+              </p>
+            </div>
+          </FadeInUp>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {[
+              {
+                step: '01',
+                icon: Compass,
+                title: 'Acquire Real Device GPS',
+                body: 'Fused Location Provider + native Geocoder resolve your live coordinates, accuracy radius, and street address with clear Fresh / Approximate / Stale status.',
+              },
+              {
+                step: '02',
+                icon: Camera,
+                title: 'Composite Pixel Watermark',
+                body: 'GeoSnap draws the 2-column map tile, city headline, address, latitude/longitude, and local GMT timestamp directly onto the JPEG canvas.',
+              },
+              {
+                step: '03',
+                icon: FileCheck2,
+                title: 'Save & Share Anywhere',
+                body: 'Stored permanently in your device gallery with standard EXIF GPS tags so every recipient sees the full proof card on WhatsApp, Gmail, or reports.',
+              },
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <FadeInUp key={item.step} delay={idx * 0.08}>
+                  <div className="relative h-full rounded-2xl border border-slate-800 bg-canvas p-6">
+                    <span className="font-mono text-xs font-bold text-brand">STEP {item.step}</span>
+                    <div className="mt-3 mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand/15 text-brand">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-white">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.body}</p>
                   </div>
-                  <h3 className="text-lg font-semibold text-white">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
-                </div>
+                </FadeInUp>
               );
             })}
           </div>

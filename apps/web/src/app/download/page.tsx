@@ -18,7 +18,7 @@ export default async function DownloadPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="max-w-3xl space-y-3">
         <h1 className="text-4xl font-extrabold tracking-tight text-white">Download GeoSnap</h1>
         <p className="text-lg text-slate-300">

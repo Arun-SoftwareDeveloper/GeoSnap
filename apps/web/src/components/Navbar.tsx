@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
@@ -16,6 +17,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-canvas/90 backdrop-blur-md">
@@ -37,27 +39,36 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`text-sm font-medium transition-colors ${
+                  active ? 'text-brand font-semibold' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/contact"
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+              pathname === '/contact' ? 'text-brand font-semibold' : 'text-slate-300 hover:text-white'
+            }`}
           >
             Contact
           </Link>
           <Link
             href="/download"
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
+            className={`rounded-lg bg-brand px-4 py-2 text-sm font-bold text-canvas shadow-sm transition-colors hover:bg-brand-hover ${
+              pathname === '/download' ? 'ring-2 ring-white/50' : ''
+            }`}
           >
             Download
           </Link>
@@ -97,7 +108,7 @@ export function Navbar() {
             <Link
               href="/download"
               onClick={() => setOpen(false)}
-              className="mt-1 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white"
+              className="mt-1 rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-bold text-canvas"
             >
               Download GeoSnap
             </Link>

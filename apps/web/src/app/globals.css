@@ -9,6 +9,7 @@
 body {
   background-color: #101b2d;
   color: #ffffff;
+  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 

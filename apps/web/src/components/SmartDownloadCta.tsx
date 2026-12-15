@@ -89,16 +89,16 @@ export function SmartDownloadCta({
   };
 
   return (
-    <div className={variant === 'full' ? 'rounded-2xl border border-slate-800 bg-surface p-6 sm:p-8' : 'space-y-4'}>
+    <div className={variant === 'full' ? 'w-full rounded-2xl border border-slate-700/80 bg-surface p-6 sm:p-8' : 'space-y-4'}>
       {/* Detected OS + Platform Switcher */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-200">
           <Smartphone className="h-3.5 w-3.5" />
           Detected: {osInfo.label}
         </span>
 
         <div
-          className="inline-flex rounded-xl border border-slate-700/80 bg-slate-900/80 p-1"
+          className="inline-flex rounded-xl border border-slate-700/80 bg-canvas/90 p-1"
           role="group"
           aria-label="Choose mobile platform"
         >
@@ -108,10 +108,10 @@ export function SmartDownloadCta({
               setSelectedPlatform('android');
               setShowIosNotice(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
               selectedPlatform === 'android'
-                ? 'bg-brand text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-brand text-canvas shadow-sm'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <Smartphone className="h-3.5 w-3.5" />
@@ -123,10 +123,10 @@ export function SmartDownloadCta({
               setSelectedPlatform('ios');
               setDownloadStarted(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
               selectedPlatform === 'ios'
-                ? 'bg-brand text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-brand text-canvas shadow-sm'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <Apple className="h-3.5 w-3.5" />
@@ -136,18 +136,25 @@ export function SmartDownloadCta({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-wrap items-center gap-3 pt-1">
+      <div className="flex flex-wrap items-center gap-3 pt-2">
         <motion.button
           type="button"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={handlePrimaryDownload}
-          className="inline-flex items-center gap-2.5 rounded-xl bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition-colors hover:bg-brand-hover"
+          className="inline-flex items-center gap-2.5 rounded-xl bg-brand px-6 py-3.5 text-sm font-bold text-canvas shadow-lg shadow-brand/25 transition-colors hover:bg-brand-hover"
         >
-          <Download className="h-4 w-4" />
-          {selectedPlatform === 'android'
-            ? 'Download GeoSnap APK (Android)'
-            : 'Get GeoSnap for iOS'}
+          {selectedPlatform === 'android' ? (
+            <>
+              <Download className="h-4 w-4" />
+              Download GeoSnap APK (Android)
+            </>
+          ) : (
+            <>
+              <Apple className="h-4 w-4" />
+              View iOS &amp; TestFlight Status
+            </>
+          )}
         </motion.button>
 
         {selectedPlatform === 'android' ? (

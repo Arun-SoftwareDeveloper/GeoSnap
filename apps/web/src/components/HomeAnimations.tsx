@@ -6,18 +6,32 @@ import { motion } from 'framer-motion';
 export function FadeInUp({
   children,
   delay = 0,
+  immediate = false,
   className = '',
 }: {
   children: ReactNode;
   delay?: number;
+  immediate?: boolean;
   className?: string;
 }) {
+  if (immediate) {
+    return (
+      <motion.div
+        initial={{ y: 10 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] }}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    );
+  }
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}

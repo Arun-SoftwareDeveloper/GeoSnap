@@ -52,10 +52,10 @@ export function LiveWatermarkPreview() {
               key={id}
               type="button"
               onClick={() => setTemplateId(id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                 templateId === id
-                  ? 'bg-brand text-white'
-                  : 'bg-elevated text-slate-300 hover:text-white'
+                  ? 'bg-brand text-canvas font-bold'
+                  : 'bg-elevated text-slate-200 hover:text-white'
               }`}
             >
               {BUILTIN_WATERMARK_TEMPLATES[id].name}
@@ -71,8 +71,8 @@ export function LiveWatermarkPreview() {
               onClick={() => setGpsStatus(s)}
               className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                 gpsStatus === s
-                  ? 'bg-slate-700 text-white ring-1 ring-slate-500'
-                  : 'text-slate-400 hover:bg-elevated hover:text-slate-200'
+                  ? 'bg-slate-700 text-white ring-1 ring-slate-400'
+                  : 'text-slate-300 hover:bg-elevated hover:text-white'
               }`}
             >
               {s}

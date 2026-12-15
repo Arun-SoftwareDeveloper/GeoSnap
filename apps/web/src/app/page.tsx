@@ -60,20 +60,20 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-6">
-              <FadeInUp>
-                <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1 text-xs font-semibold text-brand">
-                  <span>Android &amp; iOS GPS Camera Platform &bull; 13 Indian Languages</span>
+              <FadeInUp immediate>
+                <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1 text-[11px] font-semibold text-brand sm:text-xs">
+                  <span>Android &amp; iOS &bull; 13 Indian Languages</span>
                 </div>
               </FadeInUp>
 
-              <FadeInUp delay={0.06}>
+              <FadeInUp immediate delay={0.04}>
                 <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
                   Capture the moment.{' '}
                   <span className="text-brand">Prove the place.</span>
                 </h1>
               </FadeInUp>
 
-              <FadeInUp delay={0.12}>
+              <FadeInUp immediate delay={0.08}>
                 <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
                   Built for site engineers, property inspectors, delivery teams, and travellers.
                   GeoSnap locks onto real device GPS, resolves your street address, and burns a
@@ -81,7 +81,7 @@ export default function HomePage() {
                 </p>
               </FadeInUp>
 
-              <FadeInUp delay={0.18}>
+              <FadeInUp immediate delay={0.12}>
                 <SmartDownloadCta variant="hero" />
               </FadeInUp>
 
@@ -102,6 +102,44 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
+              <div className="overflow-hidden rounded-2xl border border-slate-700/80 bg-surface shadow-2xl shadow-black/40">
+                <img
+                  src="/images/geosnap-hero-showcase.jpg"
+                  alt="GeoSnap Android smartphone capturing an engineering site photo with 2-column GPS watermark card"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/80 bg-canvas/90 px-4 py-3 text-xs">
+                  <span className="font-semibold text-white">
+                    Live CameraX Preview + Embedded JPEG Watermark
+                  </span>
+                  <span className="rounded-full border border-brand/40 bg-brand/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-brand">
+                    EXIF + Pixel Stamp
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive GPS Watermark Explorer */}
+      <section className="border-b border-slate-800/80 bg-surface/30 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand">
+                Interactive Telemetry Preview
+              </span>
+              <h2 className="text-3xl font-bold tracking-tight text-white">
+                Transparent GPS integrity, never guessed.
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-300">
+                Switch between Fresh, Approximate, Stale, and Unavailable GPS states or preview
+                built-in industry templates. GeoSnap stamps exact coordinates, street address,
+                mini-map tile, and GMT timestamp into the photograph itself.
+              </p>
+            </div>
+            <div className="lg:col-span-7">
               <LiveWatermarkPreview />
             </div>
           </div>

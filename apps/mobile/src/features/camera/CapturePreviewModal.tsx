@@ -86,9 +86,10 @@ export function CapturePreviewModal({
       if (NativeModules.GeoSnapMedia?.saveToDeviceGallery) {
         finalUri = await NativeModules.GeoSnapMedia.saveToDeviceGallery(capture.path, filename);
       }
-      setSavedUri(finalUri);
+      setSavedUri(null);
+      setZoomed(false);
+      setImageLoadError(null);
       onSaved(finalUri);
-      Alert.alert(t('preview.saved'), 'Photo saved to Pictures/GeoSnap with capture metadata.');
     } catch (e) {
       Alert.alert(
         'Save Failed',

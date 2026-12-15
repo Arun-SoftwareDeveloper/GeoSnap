@@ -37,6 +37,7 @@ export interface WatermarkConfig {
   showCompass: boolean;
   showAccuracy: boolean;
   showWeather: boolean;
+  showCustomTitle: boolean;
   customText: string;
   companyName: string;
   logoUri: string | null;
@@ -59,6 +60,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: true,
     showAccuracy: true,
     showWeather: false,
+    showCustomTitle: false,
     customText: 'SITE PROGRESS LOG',
     companyName: '',
     logoUri: null,
@@ -79,6 +81,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: true,
     showAccuracy: true,
     showWeather: true,
+    showCustomTitle: false,
     customText: 'INSPECTION RECORD',
     companyName: '',
     logoUri: null,
@@ -99,6 +102,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: false,
     showAccuracy: false,
     showWeather: false,
+    showCustomTitle: false,
     customText: '',
     companyName: '',
     logoUri: null,
@@ -119,6 +123,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: false,
     showAccuracy: true,
     showWeather: false,
+    showCustomTitle: false,
     customText: 'DELIVERED',
     companyName: '',
     logoUri: null,
@@ -139,6 +144,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: false,
     showAccuracy: false,
     showWeather: true,
+    showCustomTitle: false,
     customText: '',
     companyName: '',
     logoUri: null,
@@ -159,6 +165,7 @@ export const BUILTIN_WATERMARK_TEMPLATES: Record<WatermarkTemplateId, WatermarkC
     showCompass: false,
     showAccuracy: true,
     showWeather: false,
+    showCustomTitle: false,
     customText: '',
     companyName: '',
     logoUri: null,

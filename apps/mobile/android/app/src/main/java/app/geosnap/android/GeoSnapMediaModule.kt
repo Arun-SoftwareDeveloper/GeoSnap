@@ -81,64 +81,157 @@ class GeoSnapMediaModule(private val reactContext: ReactApplicationContext) :
             val w = bitmap.width.toFloat()
             val h = bitmap.height.toFloat()
 
-            // Proportional card sizing for any phone camera resolution
-            val margin = (w * 0.035f).coerceAtLeast(24f)
-            val cardPadding = (w * 0.03f).coerceAtLeast(20f)
-            val titleSize = (w * 0.026f).coerceIn(22f, 54f)
-            val bodySize = (w * 0.022f).coerceIn(18f, 44f)
-            val lineGap = bodySize * 0.45f
+            // Proportional 2-column reference layout (Left Mini-Map + Right Info Card + Top-Right GeoSnap Badge)
+            val margin = (w * 0.028f).coerceAtLeast(18f)
+            val gap = (w * 0.018f).coerceAtLeast(12f)
+            val cardPadding = (w * 0.025f).coerceAtLeast(16f)
+            val headlineSize = (w * 0.032f).coerceIn(24f, 62f)
+            val bodySize = (w * 0.021f).coerceIn(17f, 40f)
+            val lineGap = bodySize * 0.42f
 
-            val cardHeight = cardPadding * 2 + titleSize + (bodySize * 3) + (lineGap * 3)
-            val cardTop = (h - margin - cardHeight).coerceAtLeast(margin)
-            val rect = RectF(margin, cardTop, w - margin, h - margin)
+            // Split metaText into timestampLine and optional noteLine (separated by \n)
+            val metaParts = metaText.split("\n")
+            val timestampLine = metaParts.getOrNull(0) ?: metaText
+            val noteLine = metaParts.getOrNull(1)?.takeIf { it.isNotBlank() }
 
-            val alphaInt = ((opacity.coerceIn(0.3, 1.0)) * 235).toInt()
-            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isDarkOverlay) {
-                    Color.argb(alphaInt, 16, 27, 45)
-                } else {
-                    Color.argb(alphaInt, 255, 255, 255)
+            // Word-wrap address into up to 2 lines
+            val maxAddrChars = 48
+            val addrWords = addressText.split(" ")
+            val addrLine1 = StringBuilder()
+            val addrLine2 = StringBuilder()
+            for (word in addrWords) {
+                if (addrLine1.length + word.length + 1 <= maxAddrChars && addrLine2.isEmpty()) {
+                    if (addrLine1.isNotEmpty()) addrLine1.append(" ")
+                    addrLine1.append(word)
+                } else if (addrLine2.length + word.length + 1 <= maxAddrChars) {
+                    if (addrLine2.isNotEmpty()) addrLine2.append(" ")
+                    addrLine2.append(word)
                 }
             }
-            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = (w * 0.003f).coerceAtLeast(2f)
-                color = Color.argb(180, 25, 211, 197) // Electric Teal #19D3C5
-            }
-            val radius = (w * 0.025f).coerceAtLeast(16f)
-            canvas.drawRoundRect(rect, radius, radius, bgPaint)
-            canvas.drawRoundRect(rect, radius, radius, borderPaint)
+            val addrLinesCount = if (addrLine2.isNotEmpty()) 2 else 1
+            val extraNoteLines = if (noteLine != null) 1 else 0
 
-            val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(25, 211, 197)
-                textSize = titleSize
+            val contentHeight = cardPadding * 2 +
+                headlineSize +
+                (bodySize * (addrLinesCount + 2 + extraNoteLines)) +
+                (lineGap * (addrLinesCount + 2 + extraNoteLines))
+
+            val mapSize = contentHeight.coerceIn(w * 0.19f, w * 0.28f)
+            val cardHeight = maxOf(contentHeight, mapSize)
+            val cardTop = (h - margin - cardHeight).coerceAtLeast(margin + bodySize * 2)
+
+            val mapRect = RectF(margin, cardTop, margin + mapSize, cardTop + cardHeight)
+            val infoRect = RectF(mapRect.right + gap, cardTop, w - margin, cardTop + cardHeight)
+
+            val alphaInt = ((opacity.coerceIn(0.35, 1.0)) * 225).toInt()
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(alphaInt, 22, 26, 30)
+            }
+            val radius = (w * 0.022f).coerceAtLeast(14f)
+
+            // Draw Top-Right "GeoSnap" brand tab flush above infoRect
+            val badgeTextSize = (w * 0.019f).coerceIn(15f, 34f)
+            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = badgeTextSize
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            val primaryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isDarkOverlay) Color.WHITE else Color.rgb(16, 27, 45)
+            val brandLabel = "GeoSnap"
+            val iconSize = badgeTextSize * 1.15f
+            val badgePadX = badgeTextSize * 0.7f
+            val badgePadY = badgeTextSize * 0.45f
+            val badgeW = badgePadX * 2 + iconSize + badgeTextSize * 0.4f + badgePaint.measureText(brandLabel)
+            val badgeH = badgePadY * 2 + badgeTextSize
+            val badgeRect = RectF(infoRect.right - badgeW, infoRect.top - badgeH + 2f, infoRect.right, infoRect.top + 2f)
+            val badgePath = Path().apply {
+                val r = radius * 0.65f
+                addRoundRect(badgeRect, floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f), Path.Direction.CW)
+            }
+            canvas.drawPath(badgePath, bgPaint)
+
+            // Draw GeoSnap mini pin icon inside badge
+            val iconCx = badgeRect.left + badgePadX + iconSize * 0.5f
+            val iconCy = badgeRect.centerY()
+            val iconBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(16, 27, 45) }
+            canvas.drawRoundRect(
+                RectF(iconCx - iconSize * 0.5f, iconCy - iconSize * 0.5f, iconCx + iconSize * 0.5f, iconCy + iconSize * 0.5f),
+                iconSize * 0.22f, iconSize * 0.22f, iconBgPaint
+            )
+            val iconPinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(25, 211, 197) }
+            canvas.drawCircle(iconCx, iconCy - iconSize * 0.06f, iconSize * 0.24f, iconPinPaint)
+            canvas.drawText(brandLabel, badgeRect.left + badgePadX + iconSize + badgeTextSize * 0.4f, badgeRect.centerY() + badgeTextSize * 0.34f, badgePaint)
+
+            // Draw Left Mini-Map Tile
+            canvas.save()
+            val mapClip = Path().apply { addRoundRect(mapRect, radius, radius, Path.Direction.CW) }
+            canvas.clipPath(mapClip)
+            canvas.drawRect(mapRect, Paint().apply { color = Color.rgb(42, 52, 43) })
+            val blockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(59, 71, 57) }
+            val roadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(104, 115, 106); strokeWidth = mapSize * 0.032f }
+            canvas.drawRect(mapRect.left + mapSize * 0.08f, mapRect.top + mapSize * 0.08f, mapRect.left + mapSize * 0.34f, mapRect.top + mapSize * 0.28f, blockPaint)
+            canvas.drawRect(mapRect.left + mapSize * 0.42f, mapRect.top + mapSize * 0.10f, mapRect.left + mapSize * 0.88f, mapRect.top + mapSize * 0.32f, blockPaint)
+            canvas.drawRect(mapRect.left + mapSize * 0.10f, mapRect.top + mapSize * 0.42f, mapRect.left + mapSize * 0.44f, mapRect.top + mapSize * 0.82f, blockPaint)
+            canvas.drawRect(mapRect.left + mapSize * 0.54f, mapRect.top + mapSize * 0.46f, mapRect.left + mapSize * 0.90f, mapRect.top + mapSize * 0.86f, blockPaint)
+            canvas.drawLine(mapRect.left, mapRect.top + mapSize * 0.35f, mapRect.right, mapRect.top + mapSize * 0.38f, roadPaint)
+            canvas.drawLine(mapRect.left, mapRect.top + mapSize * 0.68f, mapRect.right, mapRect.top + mapSize * 0.66f, roadPaint)
+            canvas.drawLine(mapRect.left + mapSize * 0.38f, mapRect.top, mapRect.left + mapSize * 0.40f, mapRect.bottom, roadPaint)
+            canvas.drawLine(mapRect.left + mapSize * 0.72f, mapRect.top, mapRect.left + mapSize * 0.70f, mapRect.bottom, roadPaint)
+            // Compass cone & red pin in center of mini-map
+            val conePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(90, 69, 198, 242) }
+            val conePath = Path().apply {
+                moveTo(mapRect.centerX(), mapRect.centerY())
+                lineTo(mapRect.centerX() - mapSize * 0.12f, mapRect.centerY() - mapSize * 0.26f)
+                lineTo(mapRect.centerX() + mapSize * 0.18f, mapRect.centerY() - mapSize * 0.20f)
+                close()
+            }
+            canvas.drawPath(conePath, conePaint)
+            val pinOuter = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(239, 68, 68) }
+            val pinBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = mapSize * 0.025f }
+            val pinRadius = mapSize * 0.11f
+            canvas.drawCircle(mapRect.centerX(), mapRect.centerY() - pinRadius * 0.3f, pinRadius, pinOuter)
+            canvas.drawCircle(mapRect.centerX(), mapRect.centerY() - pinRadius * 0.3f, pinRadius, pinBorder)
+            canvas.drawCircle(mapRect.centerX(), mapRect.centerY() - pinRadius * 0.3f, pinRadius * 0.36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(127, 29, 29) })
+            canvas.restore()
+
+            // Draw Right Info Card (rounded except top-right where badge meets)
+            val infoPath = Path().apply {
+                addRoundRect(infoRect, floatArrayOf(radius, radius, 0f, 0f, radius, radius, radius, radius), Path.Direction.CW)
+            }
+            canvas.drawPath(infoPath, bgPaint)
+
+            val headlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = headlineSize
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(226, 232, 240)
                 textSize = bodySize
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val secondaryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isDarkOverlay) Color.rgb(184, 204, 224) else Color.rgb(71, 85, 105)
-                textSize = bodySize * 0.92f
-                typeface = Typeface.MONOSPACE
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
 
-            val textX = rect.left + cardPadding
-            var curY = rect.top + cardPadding + titleSize
-            canvas.drawText(headerText.ifBlank { "GEOSNAP GPS" }, textX, curY, accentPaint)
+            val textX = infoRect.left + cardPadding
+            var curY = infoRect.top + cardPadding + headlineSize
+            val safeHeadline = headerText.ifBlank { "Location Unavailable" }
+            canvas.drawText(safeHeadline, textX, curY, headlinePaint)
 
             curY += bodySize + lineGap
-            val maxChars = 64
-            val safeAddress = if (addressText.length > maxChars) addressText.take(maxChars - 1) + "…" else addressText
-            canvas.drawText(safeAddress, textX, curY, primaryPaint)
+            canvas.drawText(addrLine1.toString(), textX, curY, bodyPaint)
+            if (addrLine2.isNotEmpty()) {
+                curY += bodySize + lineGap
+                canvas.drawText(addrLine2.toString(), textX, curY, bodyPaint)
+            }
 
             curY += bodySize + lineGap
-            canvas.drawText(coordsText, textX, curY, secondaryPaint)
+            canvas.drawText(coordsText, textX, curY, bodyPaint)
 
             curY += bodySize + lineGap
-            canvas.drawText(metaText, textX, curY, secondaryPaint)
+            canvas.drawText(timestampLine, textX, curY, bodyPaint)
+
+            if (noteLine != null) {
+                curY += bodySize + lineGap
+                canvas.drawText(noteLine, textX, curY, bodyPaint)
+            }
 
             FileOutputStream(tempFile).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)

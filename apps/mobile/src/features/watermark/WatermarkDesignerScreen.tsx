@@ -19,6 +19,10 @@ import {
 } from '@geosnap/shared';
 import { useGeoSnapStore } from '../../store/useGeoSnapStore';
 import { useTheme, useTranslation } from '../../hooks/useAppPreferences';
+import {
+  GpsWatermarkCard,
+  buildWatermarkStampFields,
+} from '../../components/GpsWatermarkCard';
 
 export function WatermarkDesignerScreen() {
   const { tokens } = useTheme();
@@ -68,81 +72,68 @@ export function WatermarkDesignerScreen() {
           })}
         </ScrollView>
 
-        {/* Live Stamp Preview Card */}
-        <View
-          style={[
-            styles.previewCard,
-            {
-              backgroundColor: tokens.cameraOverlayBg,
-              borderColor: tokens.brandPrimary,
-              opacity: config.opacity,
-            },
-          ]}
-        >
-          <Text style={[styles.previewBadge, { color: tokens.brandPrimary }]}>
-            LIVE STAMP PREVIEW &bull; {config.name.toUpperCase()}
-          </Text>
-          {config.customText ? (
-            <Text style={[styles.previewTitle, { color: tokens.brandPrimary }]}>
-              {config.customText}
-            </Text>
-          ) : null}
-          {config.companyName ? (
-            <Text style={[styles.previewCompany, { color: tokens.cameraOverlayText }]}>
-              {config.companyName}
-            </Text>
-          ) : null}
-          {config.showAddress ? (
-            <Text style={[styles.previewAddress, { color: tokens.cameraOverlayText }]}>
-              {currentStructuredAddress?.formattedAddress ??
-                'Sample: Your street address will appear here when GPS is active'}
-            </Text>
-          ) : null}
-          {config.showCoordinates ? (
-            <Text style={[styles.previewTech, { color: tokens.cameraOverlayText }]}>
-              {currentFix
-                ? formatDecimalDegrees(currentFix.latitude, currentFix.longitude)
-                : 'GPS coordinates appear here when location is enabled'}
-            </Text>
-          ) : null}
-          <Text style={[styles.previewMeta, { color: tokens.textSecondary }]}>
-            {[
-              config.showAccuracy
-                ? currentFix?.accuracyMeters !== null && currentFix?.accuracyMeters !== undefined
-                  ? `Accuracy ±${Math.round(currentFix.accuracyMeters)}m`
-                  : 'Accuracy ±m'
-                : null,
-              config.showAltitude ? 'Altitude m' : null,
-              config.showCompass ? 'Compass' : null,
-              formatCaptureTimestamp(
-                Date.now(),
-                Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-                'LOCAL_MEDIUM',
-              ),
-            ]
-              .filter(Boolean)
-              .join(' • ')}
-          </Text>
+        {/* Live Stamp Preview Card (Matches Reference Camera Watermark) */}
+        <View style={{ marginBottom: GEOSNAP_SPACING.md }}>
+          {(() => {
+            const stamp = buildWatermarkStampFields({
+              fix: currentFix,
+              address: currentStructuredAddress,
+              timestampMs: Date.now(),
+              showCustomTitle: config.showCustomTitle,
+              customText: config.customText,
+            });
+            return (
+              <GpsWatermarkCard
+                headline={stamp.headline}
+                address={
+                  config.showAddress
+                    ? stamp.addressLine
+                    : 'Address hidden by template settings'
+                }
+                coords={
+                  config.showCoordinates
+                    ? stamp.coordsLine
+                    : 'Coordinates hidden by template settings'
+                }
+                timestampLine={stamp.timestampLine}
+                noteLine={stamp.noteLine}
+                opacity={config.opacity}
+                isDark={true}
+                showMap={config.mapStyle !== 'none'}
+                bearingDeg={currentFix?.compassBearing ?? null}
+              />
+            );
+          })()}
         </View>
 
         <View style={[styles.section, { backgroundColor: tokens.cardBg, borderColor: tokens.cardBorder }]}>
-          <Text style={[styles.label, { color: tokens.textSecondary }]}>
-            {t('watermark.customHeader')}
-          </Text>
-          <TextInput
-            value={config.customText}
-            onChangeText={(customText) => updateActiveWatermark({ customText })}
-            placeholder={t('watermark.customHeaderPlaceholder')}
-            placeholderTextColor={tokens.textSecondary}
-            style={[
-              styles.input,
-              {
-                backgroundColor: tokens.bgCanvas,
-                color: tokens.textPrimary,
-                borderColor: tokens.borderSubtle,
-              },
-            ]}
+          <ToggleRow
+            label="Show Watermark Title (e.g. Site Progress Log)"
+            textColor={tokens.textPrimary}
+            value={config.showCustomTitle}
+            onValueChange={(showCustomTitle) => updateActiveWatermark({ showCustomTitle })}
           />
+          {config.showCustomTitle ? (
+            <>
+              <Text style={[styles.label, { color: tokens.textSecondary }]}>
+                {t('watermark.customHeader')}
+              </Text>
+              <TextInput
+                value={config.customText}
+                onChangeText={(customText) => updateActiveWatermark({ customText })}
+                placeholder={t('watermark.customHeaderPlaceholder')}
+                placeholderTextColor={tokens.textSecondary}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: tokens.bgCanvas,
+                    color: tokens.textPrimary,
+                    borderColor: tokens.borderSubtle,
+                  },
+                ]}
+              />
+            </>
+          ) : null}
 
           <Text style={[styles.label, { color: tokens.textSecondary }]}>
             {t('watermark.companyName')}

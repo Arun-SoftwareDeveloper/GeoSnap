@@ -37,6 +37,10 @@ import { locationService } from '../../services/LocationService';
 import { CapturePreviewModal, type PendingCapture } from './CapturePreviewModal';
 import { AppIcon } from '../../components/AppIcon';
 import {
+  GpsWatermarkCard,
+  buildWatermarkStampFields,
+} from '../../components/GpsWatermarkCard';
+import {
   canTriggerCapture,
   isValidCapturedPhotoPath,
   type CaptureLifecycleState,
@@ -58,6 +62,7 @@ export function CameraScreen() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [captureState, setCaptureState] = useState<CaptureLifecycleState>('IDLE');
   const [shutterFlash, setShutterFlash] = useState(false);
+  const [savedToast, setSavedToast] = useState(false);
   const [refreshingGps, setRefreshingGps] = useState(false);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
 
@@ -260,27 +265,21 @@ export function CameraScreen() {
 
       if (mediaNative?.compositeWatermark) {
         const outFilename = buildPhotoFilename(captureAtMs, id, 'wm');
-        const headerText = watermark.customText || 'GEOSNAP GPS';
-        const addressText =
-          captureSnap.address?.formattedAddress ?? 'Address unavailable (offline)';
-        const coordsText = captureSnap.fix
-          ? formatDecimalDegrees(captureSnap.fix.latitude, captureSnap.fix.longitude)
-          : t('camera.coordsUnavailable');
-        const accPart = captureSnap.integrity.accuracyDisplay ?? 'N/A';
-        const altPart =
-          captureSnap.fix?.altitudeMeters !== null &&
-          captureSnap.fix?.altitudeMeters !== undefined
-            ? `ALT ${captureSnap.fix.altitudeMeters.toFixed(0)}m`
-            : 'ALT N/A';
-        const metaText = `ACC ${accPart} • ${altPart} • ${formatCaptureTimestamp(captureAtMs, timeZone, 'LOCAL_MEDIUM')}`;
+        const stamp = buildWatermarkStampFields({
+          fix: captureSnap.fix,
+          address: captureSnap.address,
+          timestampMs: captureAtMs,
+          showCustomTitle: watermark.showCustomTitle,
+          customText: watermark.customText,
+        });
 
         const composited = await mediaNative.compositeWatermark(
           photo.path,
           outFilename,
-          headerText,
-          addressText,
-          coordsText,
-          metaText,
+          stamp.headline,
+          stamp.addressLine,
+          stamp.coordsLine,
+          `${stamp.timestampLine}\n${stamp.noteLine}`,
           tokens.scheme === 'dark',
           watermark.opacity,
         );
@@ -325,6 +324,13 @@ export function CameraScreen() {
   };
 
   const cameraActive = isFocused && isForeground && !pendingCapture && camPerm === 'granted';
+  const minZoom = device?.minZoom ?? 1;
+  const maxZoom = Math.min(device?.maxZoom ?? 4, 8);
+  const effectiveZoom = Math.min(maxZoom, Math.max(minZoom, zoom));
+  const minExposure = device?.minExposure ?? -2;
+  const maxExposure = device?.maxExposure ?? 2;
+  const effectiveExposure = Math.min(maxExposure, Math.max(minExposure, exposure));
+  const flashAvailable = Boolean(device?.hasFlash && lens === 'back');
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: tokens.bgCanvas }]}>
@@ -337,8 +343,8 @@ export function CameraScreen() {
               device={device}
               isActive={cameraActive}
               photo={true}
-              zoom={zoom}
-              exposure={exposure}
+              zoom={effectiveZoom}
+              exposure={effectiveExposure}
               onInitialized={() => {
                 setIsCameraReady(true);
                 setCameraError(null);
@@ -407,6 +413,14 @@ export function CameraScreen() {
           {/* Shutter flash feedback */}
           {shutterFlash ? <View style={styles.shutterFlashOverlay} pointerEvents="none" /> : null}
 
+          {/* Saved confirmation toast after returning from preview */}
+          {savedToast ? (
+            <View style={[styles.savedToast, { backgroundColor: tokens.statusFresh }]}>
+              <AppIcon name="check" color="#101B2D" size={14} />
+              <Text style={styles.savedToastText}>Photo saved to Gallery</Text>
+            </View>
+          ) : null}
+
           {/* Processing indicator */}
           {(captureState === 'CAPTURING' || captureState === 'PROCESSING') && (
             <View style={[styles.processingBadge, { backgroundColor: tokens.cameraOverlayBg }]}>
@@ -444,11 +458,9 @@ export function CameraScreen() {
                 onPress={() => setGridEnabled((g) => !g)}
                 accessibilityRole="button"
                 accessibilityLabel="Toggle camera grid"
-                style={[styles.compassPill, { backgroundColor: gridEnabled ? tokens.brandPrimary : tokens.cameraOverlayBg }]}
+                style={[styles.compassPill, { backgroundColor: gridEnabled ? tokens.brandPrimary : tokens.cameraOverlayBg, flexDirection: 'row', alignItems: 'center', gap: 4 }]}
               >
-                <Text style={[styles.monoText, { color: gridEnabled ? '#101B2D' : tokens.cameraOverlayText }]}>
-                  Grid
-                </Text>
+                <AppIcon name="grid" color={gridEnabled ? '#101B2D' : tokens.cameraOverlayText} size={14} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() =>
@@ -456,11 +468,12 @@ export function CameraScreen() {
                 }
                 accessibilityRole="button"
                 accessibilityLabel="Cycle capture timer"
-                style={[styles.compassPill, { backgroundColor: timerSeconds > 0 ? tokens.brandPrimary : tokens.cameraOverlayBg }]}
+                style={[styles.compassPill, { backgroundColor: timerSeconds > 0 ? tokens.brandPrimary : tokens.cameraOverlayBg, flexDirection: 'row', alignItems: 'center', gap: 4 }]}
               >
-                <Text style={[styles.monoText, { color: timerSeconds > 0 ? '#101B2D' : tokens.cameraOverlayText }]}>
-                  {timerSeconds > 0 ? `${timerSeconds}s` : '0s'}
-                </Text>
+                <AppIcon name="timer" color={timerSeconds > 0 ? '#101B2D' : tokens.cameraOverlayText} size={14} />
+                {timerSeconds > 0 ? (
+                  <Text style={[styles.monoText, { color: '#101B2D' }]}>{timerSeconds}s</Text>
+                ) : null}
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => void handleRefreshGps()}
@@ -481,37 +494,30 @@ export function CameraScreen() {
             </View>
           </View>
 
-          {/* Live Watermark Overlay Preview */}
-          <View
-            style={[
-              styles.watermarkOverlay,
-              { opacity: watermark.opacity, backgroundColor: tokens.cameraOverlayBg },
-            ]}
-          >
-            {watermark.customText ? (
-              <Text style={[styles.wmKicker, { color: tokens.brandPrimary }]}>
-                {watermark.customText}
-              </Text>
-            ) : null}
-            <Text style={[styles.wmAddress, { color: tokens.cameraOverlayText }]} numberOfLines={2}>
-              {structuredAddress?.formattedAddress ??
-                (fix ? 'Resolving address...' : 'Address unavailable — tap GPS pill to enable')}
-            </Text>
-            <Text style={[styles.wmCoords, { color: tokens.cameraOverlayText }]}>
-              {fix
-                ? formatDecimalDegrees(fix.latitude, fix.longitude)
-                : t('camera.coordsUnavailable')}
-              {fix?.altitudeMeters !== null && fix?.altitudeMeters !== undefined
-                ? ` • ALT ${fix.altitudeMeters.toFixed(0)}m`
-                : ''}
-            </Text>
-            <Text style={[styles.wmTime, { color: tokens.textSecondary }]}>
-              {formatCaptureTimestamp(
-                Date.now(),
-                Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-                'LOCAL_MEDIUM',
-              )}
-            </Text>
+          {/* Live Watermark Overlay Preview (Reference 2-column GeoSnap Card) */}
+          <View style={styles.watermarkOverlay}>
+            {(() => {
+              const liveStamp = buildWatermarkStampFields({
+                fix,
+                address: structuredAddress,
+                timestampMs: Date.now(),
+                showCustomTitle: watermark.showCustomTitle,
+                customText: watermark.customText,
+              });
+              return (
+                <GpsWatermarkCard
+                  headline={liveStamp.headline}
+                  address={liveStamp.addressLine}
+                  coords={liveStamp.coordsLine}
+                  timestampLine={liveStamp.timestampLine}
+                  noteLine={liveStamp.noteLine}
+                  opacity={watermark.opacity}
+                  isDark={true}
+                  showMap={watermark.mapStyle !== 'none'}
+                  bearingDeg={fix?.compassBearing ?? null}
+                />
+              );
+            })()}
           </View>
         </View>
 
@@ -524,20 +530,37 @@ export function CameraScreen() {
           ]}
         >
           <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: tokens.bgElevated }]}
+            style={[styles.controlBtn, { backgroundColor: tokens.bgElevated, opacity: flashAvailable ? 1 : 0.45 }]}
+            disabled={!flashAvailable}
+            accessibilityRole="button"
+            accessibilityLabel={`Flash mode ${flashAvailable ? flash : 'off'}`}
             onPress={() => setFlash((f) => (f === 'auto' ? 'on' : f === 'on' ? 'off' : 'auto'))}
           >
+            <AppIcon
+              name={flashAvailable && flash !== 'off' ? 'flash' : 'flash_off'}
+              color={flashAvailable && flash === 'on' ? tokens.brandPrimary : tokens.textPrimary}
+              size={18}
+            />
             <Text style={[styles.controlText, { color: tokens.textPrimary }]}>
-              {t('camera.flash', { mode: flash.toUpperCase() })}
+              {flashAvailable ? flash.toUpperCase() : 'OFF'}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: tokens.bgElevated }]}
-            onPress={() => setZoom((z) => (z >= 2 ? 1 : z + 0.5))}
+            style={[styles.controlBtn, { backgroundColor: tokens.bgElevated, opacity: maxZoom > minZoom ? 1 : 0.45 }]}
+            disabled={maxZoom <= minZoom}
+            accessibilityRole="button"
+            accessibilityLabel={`Zoom ${effectiveZoom.toFixed(1)}x`}
+            onPress={() =>
+              setZoom((z) => {
+                const next = z + 0.5;
+                return next > Math.min(maxZoom, 3) ? minZoom : next;
+              })
+            }
           >
+            <AppIcon name="zoom" color={effectiveZoom > minZoom ? tokens.brandPrimary : tokens.textPrimary} size={18} />
             <Text style={[styles.controlText, { color: tokens.textPrimary }]}>
-              {zoom.toFixed(1)}x
+              {effectiveZoom.toFixed(1)}x
             </Text>
           </TouchableOpacity>
 
@@ -556,22 +579,32 @@ export function CameraScreen() {
 
           <TouchableOpacity
             style={[styles.controlBtn, { backgroundColor: tokens.bgElevated }]}
-            onPress={() => setExposure((e) => (e >= 1 ? -1 : e + 1))}
+            accessibilityRole="button"
+            accessibilityLabel={`Exposure ${effectiveExposure >= 0 ? `+${effectiveExposure}` : effectiveExposure}`}
+            onPress={() =>
+              setExposure((e) => (e >= maxExposure ? minExposure : Math.min(maxExposure, e + 1)))
+            }
           >
+            <AppIcon name="exposure" color={effectiveExposure !== 0 ? tokens.brandPrimary : tokens.textPrimary} size={18} />
             <Text style={[styles.controlText, { color: tokens.textPrimary }]}>
-              EV {exposure >= 0 ? `+${exposure}` : exposure}
+              {effectiveExposure >= 0 ? `+${effectiveExposure}` : effectiveExposure}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.controlBtn, { backgroundColor: tokens.bgElevated }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('camera.flip')}
             onPress={() => {
               setIsCameraReady(false);
+              setZoom(1);
+              setExposure(0);
               setLens((l) => (l === 'back' ? 'front' : 'back'));
             }}
           >
+            <AppIcon name="flip" color={tokens.textPrimary} size={18} />
             <Text style={[styles.controlText, { color: tokens.textPrimary }]}>
-              {t('camera.flip')}
+              {lens === 'back' ? 'Rear' : 'Front'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -601,6 +634,10 @@ export function CameraScreen() {
             timeZone: pendingCapture.timeZone,
             deletedAtMs: null,
           });
+          setPendingCapture(null);
+          setCaptureState('IDLE');
+          setSavedToast(true);
+          setTimeout(() => setSavedToast(false), 2500);
         }}
         onDiscard={() => {
           setPendingCapture(null);
@@ -771,11 +808,8 @@ const styles = StyleSheet.create({
   watermarkOverlay: {
     position: 'absolute',
     bottom: GEOSNAP_SPACING.md,
-    left: GEOSNAP_SPACING.md,
-    right: GEOSNAP_SPACING.md,
-    borderRadius: GEOSNAP_RADIUS.md,
-    padding: GEOSNAP_SPACING.md,
-    gap: 3,
+    left: GEOSNAP_SPACING.sm,
+    right: GEOSNAP_SPACING.sm,
   },
   wmKicker: { fontSize: 11, fontWeight: '700' },
   wmAddress: { fontSize: 13, fontWeight: '700' },
@@ -795,12 +829,28 @@ const styles = StyleSheet.create({
     paddingVertical: GEOSNAP_SPACING.xl,
   },
   controlBtn: {
-    padding: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderRadius: GEOSNAP_RADIUS.sm,
     minWidth: 56,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
   },
-  controlText: { fontSize: 12, fontWeight: '600' },
+  controlText: { fontSize: 10, fontWeight: '700' },
+  savedToast: {
+    position: 'absolute',
+    top: 64,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: GEOSNAP_RADIUS.full,
+    zIndex: 20,
+  },
+  savedToastText: { color: '#101B2D', fontSize: 12, fontWeight: '800' },
   shutterBtn: {
     width: 72,
     height: 72,

@@ -9,6 +9,9 @@ on:
       - 'packages/shared/**'
       - '.github/workflows/android-dev-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-dev-apk:
     runs-on: ubuntu-latest
@@ -39,16 +42,39 @@ jobs:
 
       - name: Build Android Debug APK (Dev)
         working-directory: apps/mobile/android
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a
 
-      - name: Package geosnap.apk & Compute SHA-256
+      - name: Package geosnap.apk, ZIP & Compute SHA-256
         run: |
           cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk geosnap.apk
-          sha256sum geosnap.apk
+          zip -9 geosnap-android-latest.zip geosnap.apk
+          sha256sum geosnap.apk geosnap-android-latest.zip > geosnap-checksums.txt
+          cat geosnap-checksums.txt
 
       - name: Upload Dev APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: geosnap-android-dev-debug-apk
-          path: geosnap.apk
+          path: |
+            geosnap.apk
+            geosnap-android-latest.zip
+            geosnap-checksums.txt
           retention-days: 14
+
+      - name: Publish to GitHub Releases (latest-dev)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-dev
+          name: GeoSnap Android Latest Dev Build
+          prerelease: true
+          make_latest: false
+          body: |
+            Automated standalone Android APK build from `main` (`${{ github.sha }}`).
+
+            - `geosnap.apk` — Direct Android APK (arm64-v8a, standalone JS bundle)
+            - `geosnap-android-latest.zip` — Compressed archive containing `geosnap.apk`
+            - `geosnap-checksums.txt` — SHA-256 verification checksums
+          files: |
+            geosnap.apk
+            geosnap-android-latest.zip
+            geosnap-checksums.txt

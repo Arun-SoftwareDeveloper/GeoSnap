@@ -1,0 +1,12 @@
+node_modules/
+.git/
+apps/mobile/
+apps/api/
+docs/
+*.apk
+*.aab
+*.ipa
+*.zip
+*.log
+.next/
+dist/

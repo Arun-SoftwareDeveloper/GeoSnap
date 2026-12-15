@@ -58,8 +58,11 @@ const TIERS = [
 
 export default function PricingPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="max-w-3xl space-y-3">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="max-w-3xl space-y-2.5">
+        <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+          Transparent Plans
+        </span>
         <h1 className="text-4xl font-extrabold tracking-tight text-white">Pricing</h1>
         <p className="text-lg text-slate-300">
           Essential camera, GPS, and local gallery features are never locked behind a mandatory
@@ -96,7 +99,7 @@ export default function PricingPage() {
 
             <Link
               href={tier.href}
-              className={`mt-8 inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold transition-colors ${
+              className={`mt-8 inline-flex items-center justify-center rounded-xl px-5 py-3 text-sm font-bold transition-colors ${
                 tier.highlighted
                   ? 'bg-brand text-canvas hover:bg-brand-hover'
                   : 'border border-slate-700 bg-canvas text-white hover:border-slate-500'

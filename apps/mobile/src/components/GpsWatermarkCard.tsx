@@ -102,7 +102,7 @@ function MiniMapTile({ bearingDeg }: { bearingDeg?: number | null }) {
   const rotation = typeof bearingDeg === 'number' && Number.isFinite(bearingDeg) ? bearingDeg : 35;
   return (
     <View style={styles.mapTile}>
-      <Svg width="100%" height="100%" viewBox="0 0 100 100">
+      <Svg width={86} height={86} viewBox="0 0 100 100">
         <Rect width="100" height="100" fill="#2A342B" />
         {/* Subtle terrain blocks */}
         <Rect x="6" y="8" width="22" height="18" rx="2" fill="#3B4739" />
@@ -218,12 +218,12 @@ const styles = StyleSheet.create({
   },
   mainRow: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    alignItems: 'center',
     gap: 8,
   },
   mapTile: {
     width: 86,
-    minHeight: 86,
+    height: 86,
     borderRadius: GEOSNAP_RADIUS.md,
     overflow: 'hidden',
     borderWidth: 1,

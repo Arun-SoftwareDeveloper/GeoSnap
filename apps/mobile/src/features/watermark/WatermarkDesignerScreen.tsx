@@ -44,7 +44,15 @@ export function WatermarkDesignerScreen() {
           {t('watermark.title')}
         </Text>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+        <Text style={[styles.sectionLabel, { color: tokens.textSecondary }]}>
+          CHOOSE STAMP STYLE
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chipRowContent}
+        >
           {templateIds.map((id) => {
             const active = activeId === id;
             return (
@@ -62,7 +70,7 @@ export function WatermarkDesignerScreen() {
                 <Text
                   style={[
                     styles.chipText,
-                    { color: active ? tokens.buttonPrimaryText : tokens.textSecondary },
+                    { color: active ? tokens.buttonPrimaryText : tokens.textPrimary },
                   ]}
                 >
                   {BUILTIN_WATERMARK_TEMPLATES[id].name}
@@ -72,8 +80,16 @@ export function WatermarkDesignerScreen() {
           })}
         </ScrollView>
 
-        {/* Live Stamp Preview Card (Matches Reference Camera Watermark) */}
-        <View style={{ marginBottom: GEOSNAP_SPACING.md }}>
+        {/* Live Stamp Preview Frame */}
+        <View style={[styles.previewFrame, { borderColor: tokens.cardBorder }]}>
+          <View style={styles.previewFrameHeader}>
+            <Text style={[styles.previewBadge, { color: tokens.brandPrimary }]}>
+              LIVE STAMP PREVIEW &bull; {config.name.toUpperCase()}
+            </Text>
+            <Text style={styles.previewOpacity}>
+              {Math.round(config.opacity * 100)}% Opacity
+            </Text>
+          </View>
           {(() => {
             const stamp = buildWatermarkStampFields({
               fix: currentFix,
@@ -212,17 +228,32 @@ function ToggleRow({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: GEOSNAP_SPACING.lg, gap: GEOSNAP_SPACING.lg },
+  content: { padding: GEOSNAP_SPACING.lg, gap: GEOSNAP_SPACING.md, paddingBottom: 32 },
   heading: { fontSize: 22, fontWeight: '800' },
-  chipRow: { flexDirection: 'row' },
+  sectionLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
+  chipScroll: { flexGrow: 0 },
+  chipRowContent: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   chip: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: GEOSNAP_RADIUS.full,
     marginRight: 8,
     borderWidth: 1,
   },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  previewFrame: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderRadius: GEOSNAP_RADIUS.lg,
+    padding: GEOSNAP_SPACING.md,
+    gap: 10,
+  },
+  previewFrameHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  previewOpacity: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
   previewCard: {
     borderWidth: 1.5,
     borderRadius: GEOSNAP_RADIUS.lg,

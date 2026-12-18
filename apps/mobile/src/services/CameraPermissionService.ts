@@ -12,7 +12,8 @@ export interface CameraPermissionAdapter {
 const defaultAdapter: CameraPermissionAdapter = {
   async check() {
     try {
-      const { Camera } = await import('react-native-vision-camera');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { Camera } = require('react-native-vision-camera') as typeof import('react-native-vision-camera');
       const s = Camera.getCameraPermissionStatus();
       if (s === 'granted') return 'granted';
       if (s === 'denied') return 'permanently_denied';
@@ -24,7 +25,8 @@ const defaultAdapter: CameraPermissionAdapter = {
   },
   async request() {
     try {
-      const { Camera } = await import('react-native-vision-camera');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { Camera } = require('react-native-vision-camera') as typeof import('react-native-vision-camera');
       const s = await Camera.requestCameraPermission();
       return s === 'granted' ? 'granted' : 'denied';
     } catch {

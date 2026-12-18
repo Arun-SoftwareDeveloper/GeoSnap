@@ -13,7 +13,8 @@ export interface LocationPermissionAdapter {
 const defaultAdapter: LocationPermissionAdapter = {
   async check() {
     try {
-      const { PermissionsAndroid, Platform } = await import('react-native');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { PermissionsAndroid, Platform } = require('react-native') as typeof import('react-native');
       if (Platform.OS === 'android') {
         const finePerm = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
         const coarsePerm = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
@@ -31,7 +32,8 @@ const defaultAdapter: LocationPermissionAdapter = {
   },
   async requestForegroundOnly() {
     try {
-      const { PermissionsAndroid, Platform } = await import('react-native');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { PermissionsAndroid, Platform } = require('react-native') as typeof import('react-native');
       if (Platform.OS === 'android') {
         const finePerm = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
         const coarsePerm = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;

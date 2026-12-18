@@ -48,12 +48,19 @@ class GeoSnapLocationModule(private val reactContext: ReactApplicationContext) :
 
             val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs.toLong())
                 .setMinUpdateIntervalMillis((intervalMs / 2).toLong())
+                .setWaitForAccurateLocation(false)
                 .build()
 
             locationCallback = object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
                     val loc = result.lastLocation ?: return
                     emitLocation(loc)
+                }
+            }
+
+            fusedClient.lastLocation.addOnSuccessListener { cached ->
+                if (cached != null) {
+                    emitLocation(cached)
                 }
             }
 
@@ -81,7 +88,27 @@ class GeoSnapLocationModule(private val reactContext: ReactApplicationContext) :
                         emitLocation(loc)
                         promise.resolve(toWritableMap(loc))
                     } else {
-                        promise.resolve(null)
+                        // Indoors fallback: try balanced Wi-Fi/cell positioning, then lastLocation
+                        val ctsBalanced = CancellationTokenSource()
+                        fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, ctsBalanced.token)
+                            .addOnSuccessListener { balancedLoc ->
+                                if (balancedLoc != null) {
+                                    emitLocation(balancedLoc)
+                                    promise.resolve(toWritableMap(balancedLoc))
+                                } else {
+                                    fusedClient.lastLocation
+                                        .addOnSuccessListener { cached ->
+                                            if (cached != null) {
+                                                emitLocation(cached)
+                                                promise.resolve(toWritableMap(cached))
+                                            } else {
+                                                promise.resolve(null)
+                                            }
+                                        }
+                                        .addOnFailureListener { promise.resolve(null) }
+                                }
+                            }
+                            .addOnFailureListener { promise.resolve(null) }
                     }
                 }
                 .addOnFailureListener { e ->

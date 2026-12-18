@@ -147,8 +147,13 @@ export function CameraScreen() {
       setIsForeground(active);
       if (!active) {
         void locationService.stopUpdates();
-      } else if (locationPermissionService.isGranted()) {
-        void locationService.startActiveUpdates();
+      } else {
+        void cameraPermissionService.refreshStatus();
+        void locationPermissionService.refreshStatus().then((locStatus) => {
+          if (locStatus === 'granted_precise' || locStatus === 'granted_approximate') {
+            void locationService.startActiveUpdates();
+          }
+        });
       }
     });
     return () => {
@@ -783,9 +788,10 @@ const styles = StyleSheet.create({
     left: GEOSNAP_SPACING.md,
     right: GEOSNAP_SPACING.md,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   topRightRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   statusPill: {

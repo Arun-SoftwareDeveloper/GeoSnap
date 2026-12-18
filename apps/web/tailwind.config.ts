@@ -10,8 +10,8 @@ const config: Config = {
       },
       colors: {
         canvas: '#101B2D',
-        surface: '#183B56',
-        elevated: '#1F496B',
+        surface: '#162338',
+        elevated: '#1D2E49',
         brand: {
           DEFAULT: '#19D3C5',
           hover: '#45C6F2',

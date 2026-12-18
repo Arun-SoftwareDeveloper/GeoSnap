@@ -19,7 +19,8 @@ export const dynamic = 'force-dynamic';
 
 const LATEST_DEV_HIGHLIGHTS = [
   '2-column GeoSnap GPS watermark compositing burned directly into captured JPEGs (mini-map tile + address + coordinates + GMT timestamp + GeoSnap badge).',
-  'Native Kotlin CameraX + FusedLocationProvider + Geocoder integration with honest Fresh / Approximate / Stale / Unavailable GPS status.',
+  'Native Kotlin CameraX + FusedLocationProvider + Geocoder integration with indoor Wi-Fi/cell fallback and honest Fresh / Approximate / Stale / Unavailable GPS status.',
+  'Reliable runtime Camera & Location permission detection on Hermes/Android with automatic refresh when returning from device Settings.',
   'Vector camera controls (Flash, hardware-clamped Zoom & Exposure EV, Front/Rear Flip, 3x3 Grid, 0s/3s/5s/10s Timer) and auto-return to camera after saving.',
   'Permanent local gallery & project persistence via AsyncStorage and MediaStore Pictures/GeoSnap export + FileProvider sharing.',
   '13 Indian languages (Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Urdu RTL, Assamese, English India) + Light/Dark/System themes.',
@@ -70,7 +71,7 @@ export default async function ReleasesPage() {
                 SHA-256 Checksum
               </p>
               <p className="mt-1 break-all font-mono text-xs text-emerald-300">
-                F665E410529074CBF02FAB2E43992D65DBE650F90B4B756A62355B0081922DC2
+                0FE617E6AA15A6601F9EC75C29BA4ADA084C38E53D47C66E6F2FB71A62F2985E
               </p>
             </div>
 
